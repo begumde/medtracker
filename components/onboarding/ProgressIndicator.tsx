@@ -10,7 +10,7 @@ export function ProgressIndicator({ currentStep, totalSteps = 3 }: ProgressIndic
   return (
     <View style={styles.container}>
       <Text variant="labelMedium" style={styles.label}>
-        {currentStep}/{totalSteps}
+        Adım {currentStep}/{totalSteps}
       </Text>
       <View style={styles.dots}>
         {Array.from({ length: totalSteps }, (_, i) => (
@@ -26,26 +26,26 @@ export function ProgressIndicator({ currentStep, totalSteps = 3 }: ProgressIndic
 
 const styles = StyleSheet.create({
   container: {
-    alignItems: 'center',
-    marginBottom: 24,
+    alignItems: 'flex-start',
+    marginBottom: 16,
   },
   label: {
     marginBottom: 8,
-    opacity: 0.7,
+    color: '#6B7280',
   },
   dots: {
     flexDirection: 'row',
     gap: 8,
   },
   dot: {
-    width: 8,
+    width: 26,
     height: 8,
-    borderRadius: 4,
+    borderRadius: 99,
   },
   dotActive: {
-    backgroundColor: '#2563EB',
+    backgroundColor: '#4F46E5',
   },
   dotInactive: {
-    backgroundColor: '#CBD5E1',
+    backgroundColor: '#DDE4FF',
   },
 });

@@ -1,3 +1,4 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
@@ -10,7 +11,9 @@ import {
   Text,
   TextInput,
 } from 'react-native-paper';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { colors, gradients } from '@/constants/theme';
 import { getNotificationPermissionStatus } from '@/lib/notifications';
 import { saveProfile } from '@/lib/storage/profile';
 import { useOnboardingStore } from '@/store/onboardingStore';
@@ -85,80 +88,106 @@ export default function SettingsScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <Text variant="titleLarge" style={styles.sectionTitle}>
-        Profil
-      </Text>
-      <TextInput
-        label="Adınız"
-        value={displayName}
-        onChangeText={setDisplayName}
-        mode="outlined"
-        style={styles.input}
-      />
-      <TextInput
-        label="Yaşınız"
-        value={age}
-        onChangeText={setAge}
-        mode="outlined"
-        keyboardType="number-pad"
-        style={styles.input}
-      />
-      {error ? <HelperText type="error">{error}</HelperText> : null}
-      {saved ? <HelperText type="info">Profil kaydedildi</HelperText> : null}
-      <Button mode="contained" onPress={handleSaveProfile} style={styles.button}>
-        Profili kaydet
-      </Button>
-
-      <Divider style={styles.divider} />
-
-      <Text variant="titleLarge" style={styles.sectionTitle}>
-        Bildirimler
-      </Text>
-      {permission === 'denied' ? (
-        <Banner visible icon="bell-off" style={styles.banner}>
-          Bildirimler kapalı. Cihaz ayarlarından MedTrack için bildirimleri açın.
-        </Banner>
-      ) : (
-        <Text variant="bodyMedium" style={styles.permissionOk}>
-          Bildirim durumu: {permission === 'granted' ? 'Açık' : 'Henüz istenmedi'}
-        </Text>
-      )}
-
-      <View style={styles.row}>
-        <View style={styles.rowText}>
-          <Text variant="titleMedium">Sessiz saatler</Text>
-          <Text variant="bodySmall" style={styles.rowHint}>
-            {quietHours?.start ?? '22:00'} – {quietHours?.end ?? '08:00'}
+    <SafeAreaView edges={['top']} style={styles.safe}>
+      <LinearGradient colors={[...gradients.background]} style={styles.root}>
+        <ScrollView
+          contentContainerStyle={styles.container}
+          showsVerticalScrollIndicator={false}>
+          <Text variant="titleLarge" style={styles.sectionTitle}>
+            Profil
           </Text>
-        </View>
-        <Switch value={quietEnabled} onValueChange={handleQuietHoursToggle} />
-      </View>
+          <TextInput
+            label="Adınız"
+            value={displayName}
+            onChangeText={setDisplayName}
+            mode="outlined"
+            style={styles.input}
+            outlineColor={colors.border}
+            activeOutlineColor={colors.primaryStart}
+          />
+          <TextInput
+            label="Yaşınız"
+            value={age}
+            onChangeText={setAge}
+            mode="outlined"
+            keyboardType="number-pad"
+            style={styles.input}
+            outlineColor={colors.border}
+            activeOutlineColor={colors.primaryStart}
+          />
+          {error ? <HelperText type="error">{error}</HelperText> : null}
+          {saved ? <HelperText type="info">Profil kaydedildi</HelperText> : null}
+          <Button
+            mode="contained"
+            onPress={handleSaveProfile}
+            buttonColor={colors.primaryStart}
+            style={styles.button}>
+            Profili kaydet
+          </Button>
 
-      <Divider style={styles.divider} />
+          <Divider style={styles.divider} />
 
-      <Text variant="titleLarge" style={styles.sectionTitle}>
-        Geliştirici
-      </Text>
-      <Button mode="outlined" onPress={handleResetOnboarding}>
-        Onboarding&apos;i tekrar göster
-      </Button>
-    </ScrollView>
+          <Text variant="titleLarge" style={styles.sectionTitle}>
+            Bildirimler
+          </Text>
+          {permission === 'denied' ? (
+            <Banner visible icon="bell-off" style={styles.banner}>
+              Bildirimler kapalı. Cihaz ayarlarından MedTrack için bildirimleri açın.
+            </Banner>
+          ) : (
+            <Text variant="bodyMedium" style={styles.permissionOk}>
+              Bildirim durumu: {permission === 'granted' ? 'Açık' : 'Henüz istenmedi'}
+            </Text>
+          )}
+
+          <View style={styles.row}>
+            <View style={styles.rowText}>
+              <Text variant="titleMedium">Sessiz saatler</Text>
+              <Text variant="bodySmall" style={styles.rowHint}>
+                {quietHours?.start ?? '22:00'} – {quietHours?.end ?? '08:00'}
+              </Text>
+            </View>
+            <Switch value={quietEnabled} onValueChange={handleQuietHoursToggle} />
+          </View>
+
+          <Divider style={styles.divider} />
+
+          <Text variant="titleLarge" style={styles.sectionTitle}>
+            Geliştirici
+          </Text>
+          <Button
+            mode="outlined"
+            onPress={handleResetOnboarding}
+            textColor={colors.primaryStart}>
+            Onboarding&apos;i tekrar göster
+          </Button>
+        </ScrollView>
+      </LinearGradient>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safe: {
+    flex: 1,
+    backgroundColor: colors.backgroundEnd,
+  },
+  root: {
+    flex: 1,
+  },
   container: {
-    padding: 24,
-    backgroundColor: '#F8FAFC',
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 24,
   },
   sectionTitle: {
     fontWeight: '600',
-    marginBottom: 16,
+    marginBottom: 12,
+    color: colors.textPrimary,
   },
   input: {
     marginBottom: 8,
-    backgroundColor: '#fff',
+    backgroundColor: colors.white,
   },
   button: {
     marginTop: 8,
@@ -166,9 +195,11 @@ const styles = StyleSheet.create({
   },
   divider: {
     marginVertical: 24,
+    backgroundColor: colors.border,
   },
   banner: {
     marginBottom: 16,
+    backgroundColor: '#FEF3C7',
   },
   permissionOk: {
     opacity: 0.7,
@@ -178,11 +209,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#fff',
+    backgroundColor: colors.white,
     padding: 16,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: colors.border,
   },
   rowText: {
     flex: 1,

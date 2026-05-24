@@ -31,8 +31,13 @@ export interface Schedule {
   id: string;
   medicationId: string;
   time: string;
-  daysOfWeek: number[];
+  startDate?: string;
+  endDate?: string;
   enabled: boolean;
+  /** @deprecated Eski kayıtlar */
+  endTime?: string;
+  /** @deprecated Eski kayıtlar */
+  daysOfWeek?: number[];
 }
 
 export interface Medication {

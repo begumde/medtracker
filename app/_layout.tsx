@@ -20,7 +20,11 @@ const theme = {
   ...MD3LightTheme,
   colors: {
     ...MD3LightTheme.colors,
-    primary: '#2563EB',
+    primary: '#8B78FF',
+    secondary: '#5451D6',
+    background: '#F8F6FF',
+    surface: '#FFFFFF',
+    outline: '#E8E8F0',
   },
 };
 
@@ -78,6 +82,7 @@ function RootLayoutNav() {
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="onboarding" options={{ headerShown: false }} />
       <Stack.Screen name="auth" options={{ headerShown: false }} />
+      <Stack.Screen name="medication" options={{ headerShown: false }} />
       <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
     </Stack>
   );

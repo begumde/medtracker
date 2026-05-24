@@ -1,11 +1,14 @@
+import { addDays } from 'date-fns';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Button, Divider, HelperText, Text, TextInput } from 'react-native-paper';
+import { Button, HelperText, TextInput } from 'react-native-paper';
 
+import { MedicationScheduleFields } from '@/components/medication/MedicationScheduleFields';
 import { OnboardingScreen } from '@/components/onboarding/OnboardingScreen';
 import { scheduleMedicationNotifications } from '@/lib/notifications';
 import { addMedication } from '@/lib/storage/medications';
+import { isValidDateRange, isValidTime, toDateString } from '@/lib/time';
 import { useOnboardingStore } from '@/store/onboardingStore';
 
 export default function FirstMedicationScreen() {
@@ -15,11 +18,13 @@ export default function FirstMedicationScreen() {
   const [name, setName] = useState('');
   const [dose, setDose] = useState('');
   const [time, setTime] = useState('08:00');
+  const [startDate, setStartDate] = useState(toDateString(new Date()));
+  const [endDate, setEndDate] = useState(toDateString(addDays(new Date(), 30)));
   const [saving, setSaving] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
   const isNameValid = name.trim().length >= 2;
-  const isTimeValid = /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
+  const isScheduleValid = isValidTime(time) && isValidDateRange(startDate, endDate);
 
   const finishOnboarding = async () => {
     await markCompleted();
@@ -28,7 +33,7 @@ export default function FirstMedicationScreen() {
 
   const handleAddMedication = async () => {
     setSubmitted(true);
-    if (!isNameValid || !isTimeValid) return;
+    if (!isNameValid || !isScheduleValid) return;
 
     setSaving(true);
     try {
@@ -38,7 +43,8 @@ export default function FirstMedicationScreen() {
         schedules: [
           {
             time,
-            daysOfWeek: [1, 2, 3, 4, 5, 6, 7],
+            startDate,
+            endDate,
             enabled: true,
           },
         ],
@@ -66,28 +72,12 @@ export default function FirstMedicationScreen() {
             onPress={handleAddMedication}
             loading={saving}
             disabled={saving}
-            style={styles.button}>
+            style={styles.button}
+            icon="check-circle">
             İlacı kaydet ve başla
           </Button>
           <Button mode="outlined" onPress={finishOnboarding} disabled={saving}>
             Sonra eklerim
-          </Button>
-
-          <Divider style={styles.divider} />
-          <Text variant="labelLarge" style={styles.accountLabel}>
-            Hesap (opsiyonel)
-          </Text>
-          <Text variant="bodySmall" style={styles.accountHint}>
-            Verilerinizi cihazlar arasında senkronize etmek için hesap oluşturabilirsiniz.
-          </Text>
-          <Button mode="text" onPress={finishOnboarding} disabled={saving}>
-            Misafir olarak devam et
-          </Button>
-          <Button
-            mode="text"
-            onPress={() => router.push('/auth/sign-up')}
-            disabled={saving}>
-            Hesap oluştur
           </Button>
         </View>
       }>
@@ -112,22 +102,15 @@ export default function FirstMedicationScreen() {
         placeholder="Örn. 1 tablet"
       />
 
-      <TextInput
-        label="Hatırlatma saati"
-        value={time}
-        onChangeText={setTime}
-        mode="outlined"
-        style={styles.input}
-        placeholder="08:00"
-        keyboardType="numbers-and-punctuation"
+      <MedicationScheduleFields
+        time={time}
+        startDate={startDate}
+        endDate={endDate}
+        onTimeChange={setTime}
+        onStartDateChange={setStartDate}
+        onEndDateChange={setEndDate}
+        submitted={submitted}
       />
-      {submitted && !isTimeValid ? (
-        <HelperText type="error">Geçerli saat formatı: SS:DD (örn. 08:00)</HelperText>
-      ) : null}
-
-      <Text variant="bodySmall" style={styles.hint}>
-        Varsayılan: her gün hatırlatma
-      </Text>
     </OnboardingScreen>
   );
 }
@@ -135,27 +118,13 @@ export default function FirstMedicationScreen() {
 const styles = StyleSheet.create({
   input: {
     marginBottom: 8,
-    backgroundColor: '#fff',
-  },
-  hint: {
-    opacity: 0.6,
-    marginTop: 4,
+    backgroundColor: '#FFFFFF',
   },
   footer: {
     gap: 8,
   },
   button: {
     paddingVertical: 4,
-  },
-  divider: {
-    marginVertical: 8,
-  },
-  accountLabel: {
-    textAlign: 'center',
-  },
-  accountHint: {
-    textAlign: 'center',
-    opacity: 0.7,
-    marginBottom: 4,
+    backgroundColor: '#8B78FF',
   },
 });

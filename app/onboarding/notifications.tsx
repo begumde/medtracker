@@ -66,7 +66,8 @@ export default function NotificationsScreen() {
             mode="contained"
             onPress={handleContinue}
             loading={loading}
-            style={styles.button}>
+            style={styles.button}
+            icon="bell-ring">
             Bildirim izni ver
           </Button>
           <Button mode="text" onPress={handleSkip} style={styles.skip}>
@@ -100,6 +101,7 @@ const styles = StyleSheet.create({
   },
   button: {
     paddingVertical: 4,
+    backgroundColor: '#4F46E5',
   },
   skip: {
     marginTop: 4,
@@ -115,7 +117,7 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: '#DDE4FF',
   },
   quietHoursText: {
     flex: 1,
