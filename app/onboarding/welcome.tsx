@@ -1,5 +1,6 @@
-import { router } from 'expo-router';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -10,11 +11,10 @@ import {
 } from 'react-native';
 import { HelperText, Text, TextInput } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
 
 import { ConsentCheckbox } from '@/components/onboarding/ConsentCheckbox';
 import { GradientButton } from '@/components/ui/GradientButton';
-import { colors, gradients, radii } from '@/constants/theme';
+import { colors, radii } from '@/constants/theme';
 import { useOnboardingStore } from '@/store/onboardingStore';
 
 export default function WelcomeScreen() {
@@ -63,21 +63,18 @@ export default function WelcomeScreen() {
           <View style={styles.heroIconWrap}>
             <MaterialCommunityIcons name="pill" size={48} color="rgba(255,255,255,0.9)" />
           </View>
-          <View style={styles.decorDots}>
-            <View style={[styles.decorDot, styles.decorDotMd]} />
-            <View style={[styles.decorDot, styles.decorDotSm]} />
-            <View style={[styles.decorDot, styles.decorDotSm]} />
-          </View>
         </SafeAreaView>
       </LinearGradient>
 
       <KeyboardAvoidingView
-        style={styles.flex}
+        style={styles.cardWrapper}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
           contentContainerStyle={styles.cardScroll}
           keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}>
+          showsVerticalScrollIndicator={false}
+          contentInsetAdjustmentBehavior="never"
+          automaticallyAdjustContentInsets={false}>
           <LinearGradient
             colors={[colors.white, colors.backgroundEnd]}
             style={styles.card}>
@@ -153,8 +150,11 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.primaryEnd,
   },
-  flex: {
+  cardWrapper: {
     flex: 1,
+    marginTop: -32,
+    zIndex: 2,
+    elevation: 2,
   },
   hero: {
     height: '38%',
@@ -220,7 +220,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 28,
     paddingTop: 28,
     paddingBottom: 32,
-    marginTop: -30,
     minHeight: '68%',
   },
   dots: {
