@@ -1,7 +1,6 @@
 # MedTrack
 
 Akıllı ilaç hatırlatma ve takip uygulaması (Expo + React Native).
-Akıllı ilaç hatırlatma ve takip uygulaması (Expo + React Native). Test
 
 ## Özellikler (MVP)
 
