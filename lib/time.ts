@@ -51,7 +51,7 @@ export function formatDateRange(startDate: string, endDate: string): string {
 }
 
 export function formatDateLabel(dateString: string): string {
-  return format(parseISO(dateString), 'd MMMM yyyy', { locale: tr });
+  return format(parseISO(dateString), 'd MMMM', { locale: tr });
 }
 
 /** JS getDay: 0=Pazar … 6=Cumartesi. Eski kayıtlarda 7=Pazar olarak saklanmış olabilir. */

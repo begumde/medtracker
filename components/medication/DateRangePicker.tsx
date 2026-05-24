@@ -1,9 +1,10 @@
 import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Text } from 'react-native-paper';
+import { Text as PaperText } from 'react-native-paper';
 
+import { IosDateTimePickerModal } from '@/components/ui/IosDateTimePickerModal';
 import { colors, radii } from '@/constants/theme';
 import { formatDateLabel, parseDateString, toDateString } from '@/lib/time';
 
@@ -25,7 +26,7 @@ function DateField({
 }) {
   return (
     <Pressable onPress={onPress} style={styles.field}>
-      <Text style={styles.fieldLabel}>{label}</Text>
+      <PaperText style={styles.fieldLabel}>{label}</PaperText>
       <View style={styles.fieldValueRow}>
         <MaterialCommunityIcons name="calendar" size={20} color={colors.primaryStart} />
         <Text style={styles.fieldValue}>{formatDateLabel(value)}</Text>
@@ -41,9 +42,7 @@ export function DateRangePicker({
   onStartChange,
   onEndChange,
 }: DateRangePickerProps) {
-  const [activePicker, setActivePicker] = useState<'start' | 'end' | null>(
-    Platform.OS === 'ios' ? 'start' : null
-  );
+  const [activePicker, setActivePicker] = useState<'start' | 'end' | null>(null);
 
   const handleChange =
     (type: 'start' | 'end') => (event: DateTimePickerEvent, date?: Date) => {
@@ -57,10 +56,20 @@ export function DateRangePicker({
       else onEndChange(next);
     };
 
+  const handleIosConfirm = (date: Date) => {
+    const next = toDateString(date);
+    if (activePicker === 'start') onStartChange(next);
+    else if (activePicker === 'end') onEndChange(next);
+    setActivePicker(null);
+  };
+
+  const activeDate =
+    activePicker === 'start' ? startDate : activePicker === 'end' ? endDate : startDate;
+
   return (
     <View style={styles.wrap}>
-      <Text style={styles.label}>Kullanım tarihleri</Text>
-      <Text style={styles.sublabel}>Bu tarihler arasında her gün hatırlatılır</Text>
+      <PaperText style={styles.label}>Kullanım tarihleri</PaperText>
+      <PaperText style={styles.sublabel}>Bu tarihler arasında her gün hatırlatılır</PaperText>
 
       <View style={styles.fields}>
         <DateField label="Başlangıç" value={startDate} onPress={() => setActivePicker('start')} />
@@ -71,41 +80,21 @@ export function DateRangePicker({
       </View>
 
       {Platform.OS === 'ios' ? (
-        <View style={styles.iosPickerWrap}>
-          <View style={styles.iosPickerTabs}>
-            <Pressable
-              onPress={() => setActivePicker('start')}
-              style={[styles.iosTab, activePicker === 'start' && styles.iosTabActive]}>
-              <Text
-                style={[styles.iosTabText, activePicker === 'start' && styles.iosTabTextActive]}>
-                Başlangıç
-              </Text>
-            </Pressable>
-            <Pressable
-              onPress={() => setActivePicker('end')}
-              style={[styles.iosTab, activePicker === 'end' && styles.iosTabActive]}>
-              <Text style={[styles.iosTabText, activePicker === 'end' && styles.iosTabTextActive]}>
-                Bitiş
-              </Text>
-            </Pressable>
-          </View>
-          {activePicker ? (
-            <DateTimePicker
-              value={parseDateString(activePicker === 'start' ? startDate : endDate)}
-              mode="date"
-              display="spinner"
-              onChange={handleChange(activePicker)}
-              style={styles.iosPicker}
-            />
-          ) : null}
-        </View>
+        <IosDateTimePickerModal
+          visible={activePicker !== null}
+          mode="date"
+          value={parseDateString(activeDate)}
+          title={activePicker === 'start' ? 'Başlangıç tarihi' : 'Bitiş tarihi'}
+          onConfirm={handleIosConfirm}
+          onDismiss={() => setActivePicker(null)}
+        />
       ) : null}
 
       {Platform.OS === 'android' && activePicker === 'start' ? (
         <DateTimePicker
           value={parseDateString(startDate)}
           mode="date"
-          display="default"
+          display="calendar"
           onChange={handleChange('start')}
         />
       ) : null}
@@ -114,7 +103,7 @@ export function DateRangePicker({
         <DateTimePicker
           value={parseDateString(endDate)}
           mode="date"
-          display="default"
+          display="calendar"
           onChange={handleChange('end')}
         />
       ) : null}
@@ -164,43 +153,11 @@ const styles = StyleSheet.create({
   fieldValue: {
     flex: 1,
     fontSize: 13,
+    lineHeight: 18,
     fontWeight: '600',
     color: colors.textPrimary,
   },
   separator: {
     paddingTop: 16,
-  },
-  iosPickerWrap: {
-    marginTop: 12,
-    backgroundColor: colors.white,
-    borderRadius: radii.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    overflow: 'hidden',
-  },
-  iosPickerTabs: {
-    flexDirection: 'row',
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  iosTab: {
-    flex: 1,
-    paddingVertical: 10,
-    alignItems: 'center',
-  },
-  iosTabActive: {
-    borderBottomWidth: 2,
-    borderBottomColor: colors.primaryStart,
-  },
-  iosTabText: {
-    fontSize: 13,
-    color: colors.textSecondary,
-  },
-  iosTabTextActive: {
-    color: colors.primaryStart,
-    fontWeight: '600',
-  },
-  iosPicker: {
-    height: 180,
   },
 });

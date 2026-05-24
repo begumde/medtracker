@@ -1,4 +1,5 @@
 import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import { IosDateTimePickerModal } from '@/components/ui/IosDateTimePickerModal';
 import {
   addDays,
   addMonths,
@@ -11,7 +12,7 @@ import { tr } from 'date-fns/locale';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Button, Text } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -62,10 +63,8 @@ export default function CalendarScreen() {
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [medications, setMedications] = useState<Medication[]>([]);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [tempPickerDate, setTempPickerDate] = useState(new Date());
 
   const openPicker = () => {
-    setTempPickerDate(selectedDate);
     setPickerOpen(true);
   };
 
@@ -75,14 +74,7 @@ export default function CalendarScreen() {
       if (event.type === 'set' && date) {
         setSelectedDate(date);
       }
-      return;
     }
-    if (date) setTempPickerDate(date);
-  };
-
-  const confirmIosPicker = () => {
-    setSelectedDate(tempPickerDate);
-    setPickerOpen(false);
   };
 
   const loadMedications = useCallback(async () => {
@@ -241,42 +233,28 @@ export default function CalendarScreen() {
         </ScrollView>
 
         {Platform.OS === 'ios' ? (
-          <Modal
+          <IosDateTimePickerModal
             visible={pickerOpen}
-            transparent
-            animationType="fade"
-            onRequestClose={() => setPickerOpen(false)}>
-            <Pressable style={styles.modalBackdrop} onPress={() => setPickerOpen(false)}>
-              <Pressable style={styles.modalSheet} onPress={() => {}}>
-                <View style={styles.modalHeader}>
-                  <Pressable onPress={() => setPickerOpen(false)} hitSlop={12}>
-                    <Text style={styles.modalCancel}>İptal</Text>
-                  </Pressable>
-                  <Text style={styles.modalTitle}>Tarih seç</Text>
-                  <Pressable onPress={confirmIosPicker} hitSlop={12}>
-                    <Text style={styles.modalConfirm}>Tamam</Text>
-                  </Pressable>
-                </View>
-                <DateTimePicker
-                  value={tempPickerDate}
-                  mode="date"
-                  display="spinner"
-                  locale="tr-TR"
-                  onChange={handlePickerChange}
-                  style={styles.modalPicker}
-                />
-                <Button
-                  mode="text"
-                  onPress={() => {
-                    setSelectedDate(new Date());
-                    setPickerOpen(false);
-                  }}
-                  textColor={colors.primaryStart}>
-                  Bugüne dön
-                </Button>
-              </Pressable>
-            </Pressable>
-          </Modal>
+            mode="date"
+            value={selectedDate}
+            title="Tarih seç"
+            onConfirm={(date) => {
+              setSelectedDate(date);
+              setPickerOpen(false);
+            }}
+            onDismiss={() => setPickerOpen(false)}
+            footer={
+              <Button
+                mode="text"
+                onPress={() => {
+                  setSelectedDate(new Date());
+                  setPickerOpen(false);
+                }}
+                textColor={colors.primaryStart}>
+                Bugüne dön
+              </Button>
+            }
+          />
         ) : null}
       </LinearGradient>
     </SafeAreaView>
@@ -325,43 +303,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.textDark,
     textTransform: 'capitalize',
-  },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(15, 12, 40, 0.45)',
-    justifyContent: 'flex-end',
-  },
-  modalSheet: {
-    backgroundColor: colors.white,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 24,
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 8,
-    paddingHorizontal: 4,
-  },
-  modalTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: colors.textPrimary,
-  },
-  modalCancel: {
-    fontSize: 15,
-    color: colors.textSecondary,
-  },
-  modalConfirm: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: colors.primaryStart,
-  },
-  modalPicker: {
-    height: 200,
   },
   dateRow: {
     gap: 8,
