@@ -10,12 +10,6 @@ export interface OnboardingConsents {
   acceptedAt: string;
 }
 
-export interface QuietHours {
-  enabled: boolean;
-  start: string;
-  end: string;
-}
-
 export type NotificationPermissionStatus = 'granted' | 'denied' | 'undetermined';
 
 export interface OnboardingState {
@@ -24,7 +18,6 @@ export interface OnboardingState {
   profile?: UserProfile;
   consents?: OnboardingConsents;
   notificationPermission: NotificationPermissionStatus;
-  quietHours?: QuietHours;
 }
 
 export interface Schedule {

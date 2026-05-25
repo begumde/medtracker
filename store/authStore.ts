@@ -2,6 +2,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Session, User } from '@supabase/supabase-js';
 import { create } from 'zustand';
 
+import { clearCloudSyncedFlag } from '@/lib/supabase/sync';
+import { clearPreAuthDeviceData } from '@/lib/storage/clear-device-data';
+import { clearLocalAuthSession, getValidatedSession, isInvalidSessionError } from '@/lib/supabase/session';
 import { supabase } from '@/lib/supabase/client';
 
 interface AuthStore {
@@ -21,13 +24,24 @@ export const useAuthStore = create<AuthStore>((set) => ({
   hydrate: async () => {
     await AsyncStorage.removeItem('@medtrack/guest_mode');
 
-    const { data } = await supabase.auth.getSession();
-    const session = data.session;
+    let session: Session | null = null;
+    try {
+      session = await getValidatedSession();
+    } catch (error) {
+      if (isInvalidSessionError(error)) {
+        await clearLocalAuthSession();
+      } else {
+        throw error;
+      }
+    }
+
     set({
       session,
       user: session?.user ?? null,
       isHydrated: true,
     });
+
+    await clearPreAuthDeviceData();
   },
 
   setSession: (session) => {
@@ -38,7 +52,13 @@ export const useAuthStore = create<AuthStore>((set) => ({
   },
 
   signOut: async () => {
-    await supabase.auth.signOut();
+    try {
+      await supabase.auth.signOut();
+    } catch {
+      await clearLocalAuthSession();
+    }
+    await clearPreAuthDeviceData();
+    await clearCloudSyncedFlag();
     set({
       session: null,
       user: null,

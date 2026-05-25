@@ -44,8 +44,11 @@ export default function RootLayout() {
   }, [error]);
 
   useEffect(() => {
-    void Promise.all([hydrateOnboarding(), hydrateAuth()]);
-  }, [hydrateOnboarding, hydrateAuth]);
+    void (async () => {
+      await hydrateAuth();
+      await hydrateOnboarding();
+    })();
+  }, [hydrateAuth, hydrateOnboarding]);
 
   useEffect(() => {
     if (loaded && onboardingHydrated && authHydrated) {

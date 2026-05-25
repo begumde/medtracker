@@ -7,7 +7,6 @@ import {
   Button,
   Divider,
   HelperText,
-  Switch,
   Text,
   TextInput,
 } from 'react-native-paper';
@@ -24,14 +23,11 @@ export default function SettingsScreen() {
   const signOut = useAuthStore((s) => s.signOut);
   const profile = useOnboardingStore((s) => s.profile);
   const notificationPermission = useOnboardingStore((s) => s.notificationPermission);
-  const quietHours = useOnboardingStore((s) => s.quietHours);
   const setProfile = useOnboardingStore((s) => s.setProfile);
-  const setQuietHours = useOnboardingStore((s) => s.setQuietHours);
   const reset = useOnboardingStore((s) => s.reset);
 
   const [displayName, setDisplayName] = useState(profile?.displayName ?? '');
   const [age, setAge] = useState(profile?.age?.toString() ?? '');
-  const [quietEnabled, setQuietEnabled] = useState(quietHours?.enabled ?? false);
   const [permission, setPermission] = useState(notificationPermission);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
@@ -61,15 +57,6 @@ export default function SettingsScreen() {
     setError('');
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
-  };
-
-  const handleQuietHoursToggle = async (enabled: boolean) => {
-    setQuietEnabled(enabled);
-    await setQuietHours({
-      enabled,
-      start: quietHours?.start ?? '22:00',
-      end: quietHours?.end ?? '08:00',
-    });
   };
 
   const handleSignOut = () => {
@@ -110,24 +97,6 @@ export default function SettingsScreen() {
         <ScrollView
           contentContainerStyle={styles.container}
           showsVerticalScrollIndicator={false}>
-          <Text variant="titleLarge" style={styles.sectionTitle}>
-            Hesap
-          </Text>
-          {user?.email ? (
-            <Text variant="bodyMedium" style={styles.accountEmail}>
-              {user.email}
-            </Text>
-          ) : null}
-          <Button
-            mode="outlined"
-            onPress={handleSignOut}
-            textColor={colors.primaryStart}
-            style={styles.button}>
-            Çıkış yap
-          </Button>
-
-          <Divider style={styles.divider} />
-
           <Text variant="titleLarge" style={styles.sectionTitle}>
             Profil
           </Text>
@@ -174,16 +143,27 @@ export default function SettingsScreen() {
               Bildirim durumu: {permission === 'granted' ? 'Açık' : 'Henüz istenmedi'}
             </Text>
           )}
+          <Text variant="bodySmall" style={styles.notificationHint}>
+            İlaçlarınız için planladığınız saatlerde bildirim gönderilir.
+          </Text>
 
-          <View style={styles.row}>
-            <View style={styles.rowText}>
-              <Text variant="titleMedium">Sessiz saatler</Text>
-              <Text variant="bodySmall" style={styles.rowHint}>
-                {quietHours?.start ?? '22:00'} – {quietHours?.end ?? '08:00'}
-              </Text>
-            </View>
-            <Switch value={quietEnabled} onValueChange={handleQuietHoursToggle} />
-          </View>
+          <Divider style={styles.divider} />
+
+          <Text variant="titleLarge" style={styles.sectionTitle}>
+            Hesap
+          </Text>
+          {user?.email ? (
+            <Text variant="bodyMedium" style={styles.accountEmail}>
+              {user.email}
+            </Text>
+          ) : null}
+          <Button
+            mode="outlined"
+            onPress={handleSignOut}
+            textColor={colors.primaryStart}
+            style={styles.button}>
+            Çıkış yap
+          </Button>
 
           <Divider style={styles.divider} />
 
@@ -242,24 +222,10 @@ const styles = StyleSheet.create({
   },
   permissionOk: {
     opacity: 0.7,
-    marginBottom: 16,
+    marginBottom: 8,
   },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: colors.white,
-    padding: 16,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  rowText: {
-    flex: 1,
-    marginRight: 12,
-  },
-  rowHint: {
+  notificationHint: {
     opacity: 0.6,
-    marginTop: 4,
+    lineHeight: 20,
   },
 });

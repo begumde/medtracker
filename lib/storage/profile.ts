@@ -1,14 +1,32 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-
+import { getSessionUserId } from '@/lib/supabase/auth';
+import { isSupabaseConfigured } from '@/lib/supabase/client';
+import { fetchUserRow, syncProfileToUser } from '@/lib/supabase/users';
+import { getLocalProfile, saveLocalProfile } from '@/lib/storage/local/profile';
 import type { UserProfile } from '@/types';
-import { STORAGE_KEYS } from './keys';
 
 export async function getProfile(): Promise<UserProfile | null> {
-  const raw = await AsyncStorage.getItem(STORAGE_KEYS.profile);
-  if (!raw) return null;
-  return JSON.parse(raw);
+  if (isSupabaseConfigured) {
+    const userId = await getSessionUserId();
+    if (userId) {
+      const row = await fetchUserRow(userId);
+      if (row) {
+        return {
+          displayName: row.display_name,
+          age: row.age,
+          updatedAt: row.updated_at,
+        };
+      }
+    }
+  }
+  return getLocalProfile();
 }
 
 export async function saveProfile(profile: UserProfile): Promise<void> {
-  await AsyncStorage.setItem(STORAGE_KEYS.profile, JSON.stringify(profile));
+  await saveLocalProfile(profile);
+  if (isSupabaseConfigured) {
+    const userId = await getSessionUserId();
+    if (userId) {
+      await syncProfileToUser(userId, profile);
+    }
+  }
 }

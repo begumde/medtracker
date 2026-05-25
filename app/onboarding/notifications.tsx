@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Banner, Button, Switch, Text } from 'react-native-paper';
+import { Banner, Button, Text } from 'react-native-paper';
 
 import { OnboardingScreen } from '@/components/onboarding/OnboardingScreen';
 import {
@@ -12,9 +12,7 @@ import { useOnboardingStore } from '@/store/onboardingStore';
 
 export default function NotificationsScreen() {
   const setNotificationPermission = useOnboardingStore((s) => s.setNotificationPermission);
-  const setQuietHours = useOnboardingStore((s) => s.setQuietHours);
 
-  const [quietHoursEnabled, setQuietHoursEnabled] = useState(false);
   const [permissionDenied, setPermissionDenied] = useState(false);
   const [loading, setLoading] = useState(false);
 
@@ -29,12 +27,6 @@ export default function NotificationsScreen() {
   };
 
   const handleContinue = async () => {
-    if (quietHoursEnabled) {
-      await setQuietHours({ enabled: true, start: '22:00', end: '08:00' });
-    } else {
-      await setQuietHours({ enabled: false, start: '22:00', end: '08:00' });
-    }
-
     const current = await getNotificationPermissionStatus();
     if (current === 'undetermined') {
       await handleRequestPermission();
@@ -49,9 +41,6 @@ export default function NotificationsScreen() {
   const handleSkip = async () => {
     const current = await getNotificationPermissionStatus();
     await setNotificationPermission(current);
-    if (quietHoursEnabled) {
-      await setQuietHours({ enabled: true, start: '22:00', end: '08:00' });
-    }
     goNext();
   };
 
@@ -82,15 +71,9 @@ export default function NotificationsScreen() {
         </Banner>
       ) : null}
 
-      <View style={styles.quietHours}>
-        <View style={styles.quietHoursText}>
-          <Text variant="titleMedium">Sessiz saatler</Text>
-          <Text variant="bodyMedium" style={styles.quietHoursHint}>
-            22:00 – 08:00 arası bildirim gönderme (opsiyonel)
-          </Text>
-        </View>
-        <Switch value={quietHoursEnabled} onValueChange={setQuietHoursEnabled} />
-      </View>
+      <Text variant="bodyMedium" style={styles.hint}>
+        Her ilaç için belirlediğiniz saatte bildirim gönderilir.
+      </Text>
     </OnboardingScreen>
   );
 }
@@ -109,22 +92,8 @@ const styles = StyleSheet.create({
   banner: {
     marginBottom: 16,
   },
-  quietHours: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: '#fff',
-    padding: 16,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#DDE4FF',
-  },
-  quietHoursText: {
-    flex: 1,
-    marginRight: 12,
-  },
-  quietHoursHint: {
-    opacity: 0.7,
-    marginTop: 4,
+  hint: {
+    opacity: 0.75,
+    lineHeight: 22,
   },
 });
