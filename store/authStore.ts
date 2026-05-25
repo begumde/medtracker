@@ -41,7 +41,9 @@ export const useAuthStore = create<AuthStore>((set) => ({
       isHydrated: true,
     });
 
-    await clearPreAuthDeviceData();
+    if (session) {
+      await clearPreAuthDeviceData();
+    }
   },
 
   setSession: (session) => {

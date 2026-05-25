@@ -3,7 +3,9 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button, HelperText, TextInput } from 'react-native-paper';
 
+import { AuthDivider } from '@/components/auth/AuthDivider';
 import { AuthScreen } from '@/components/auth/AuthScreen';
+import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
 import { GradientButton } from '@/components/ui/GradientButton';
 import { colors } from '@/constants/theme';
 import { getAuthErrorMessage } from '@/lib/auth/errors';
@@ -115,6 +117,9 @@ export default function SignUpScreen() {
       </View>
 
       <GradientButton label="Kayıt ol" onPress={handleSignUp} disabled={loading} />
+
+      <AuthDivider />
+      <GoogleSignInButton disabled={loading} />
 
       <Button mode="text" onPress={() => router.back()} style={styles.back} textColor={colors.textSecondary}>
         Geri

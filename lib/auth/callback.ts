@@ -46,9 +46,15 @@ export function isAuthVerificationUrl(url: string): boolean {
   );
 }
 
+let exchangeInFlight = false;
+
 export async function createSessionFromAuthUrl(
   url: string
 ): Promise<{ ok: true } | { ok: false; message: string }> {
+  if (exchangeInFlight) {
+    return { ok: true };
+  }
+
   const params = parseAuthParams(url);
 
   const errorDescription = params.error_description ?? params.error;
@@ -57,9 +63,14 @@ export async function createSessionFromAuthUrl(
   }
 
   if (params.code) {
-    const { error } = await supabase.auth.exchangeCodeForSession(params.code);
-    if (error) return { ok: false, message: error.message };
-    return { ok: true };
+    exchangeInFlight = true;
+    try {
+      const { error } = await supabase.auth.exchangeCodeForSession(params.code);
+      if (error) return { ok: false, message: error.message };
+      return { ok: true };
+    } finally {
+      exchangeInFlight = false;
+    }
   }
 
   if (params.access_token && params.refresh_token) {

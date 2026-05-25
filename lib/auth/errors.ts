@@ -20,6 +20,12 @@ export function getAuthErrorMessage(error: unknown): string {
   if (message.includes('Email not confirmed')) {
     return 'E-posta adresinizi doğrulamanız gerekiyor.';
   }
+  if (message.includes('Google girişi iptal')) {
+    return 'Google girişi iptal edildi.';
+  }
+  if (message.includes('provider is not enabled')) {
+    return 'Google girişi henüz etkin değil. Supabase ayarlarını kontrol edin.';
+  }
 
   return message || 'Bir hata oluştu. Lütfen tekrar deneyin.';
 }

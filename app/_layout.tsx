@@ -1,8 +1,8 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useFonts } from 'expo-font';
-import { Redirect, Stack, useSegments } from 'expo-router';
+import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { MD3LightTheme, PaperProvider } from 'react-native-paper';
 import 'react-native-reanimated';
 
@@ -74,37 +74,42 @@ export default function RootLayout() {
 }
 
 function RootLayoutNav() {
+  const router = useRouter();
   const segments = useSegments();
   const completed = useOnboardingStore((s) => s.completed);
   const session = useAuthStore((s) => s.session);
+  const lastNavRef = useRef<string | null>(null);
 
   const inAuth = segments[0] === 'auth';
   const onAuthCallback = inAuth && segments[1] === 'callback';
   const inOnboarding = segments[0] === 'onboarding';
   const isSignedIn = !!session;
 
-  if (!isSignedIn && !inAuth) {
-    return <Redirect href="/auth" />;
-  }
+  useEffect(() => {
+    let target: string | null = null;
 
-  if (!isSignedIn && onAuthCallback) {
-    // Doğrulama linki işlenirken callback ekranına izin ver
-  } else if (isSignedIn && inAuth && !onAuthCallback) {
-    if (completed) {
-      return <Redirect href="/(tabs)" />;
+    if (!isSignedIn && !inAuth) {
+      target = '/auth';
+    } else if (isSignedIn && inAuth && !onAuthCallback) {
+      target = completed ? '/(tabs)' : '/onboarding/welcome';
+    } else if (isSignedIn && !completed && !inOnboarding && !inAuth) {
+      target = '/onboarding/welcome';
+    } else if (completed && inOnboarding) {
+      target = '/(tabs)';
     }
-    return <Redirect href="/onboarding/welcome" />;
-  } else if (isSignedIn && onAuthCallback) {
-    // Session oluştu; callback kendi yönlendirmesini yapar
-  }
 
-  if (isSignedIn && !completed && !inOnboarding && !inAuth) {
-    return <Redirect href="/onboarding/welcome" />;
-  }
+    if (!target || lastNavRef.current === target) return;
 
-  if (completed && inOnboarding) {
-    return <Redirect href="/(tabs)" />;
-  }
+    const segmentKey = segments.join('/');
+    if (target === '/auth' && segmentKey.startsWith('auth')) return;
+    if (target === '/onboarding/welcome' && segmentKey.startsWith('onboarding')) return;
+    if (target === '/(tabs)' && (segmentKey === '(tabs)' || segmentKey.startsWith('(tabs)'))) {
+      return;
+    }
+
+    lastNavRef.current = target;
+    router.replace(target);
+  }, [isSignedIn, inAuth, onAuthCallback, inOnboarding, completed, segments, router]);
 
   return (
     <Stack>

@@ -4,12 +4,8 @@ import { useEffect } from 'react';
 import { createSessionFromAuthUrl, isAuthVerificationUrl } from '@/lib/auth/callback';
 import { supabase } from '@/lib/supabase/client';
 import { clearPreAuthDeviceData } from '@/lib/storage/clear-device-data';
-import {
-  clearLocalAuthSession,
-  getValidatedSession,
-  isInvalidSessionError,
-} from '@/lib/supabase/session';
 import { useAuthStore } from '@/store/authStore';
+import { useOnboardingStore } from '@/store/onboardingStore';
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const setSession = useAuthStore((s) => s.setSession);
@@ -30,26 +26,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!session) {
-        setSession(null);
-        return;
-      }
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      setSession(session);
 
-      void (async () => {
-        try {
-          const validated = await getValidatedSession();
-          setSession(validated);
-          if (validated) {
-            await clearPreAuthDeviceData();
-          }
-        } catch (error) {
-          if (isInvalidSessionError(error)) {
-            await clearLocalAuthSession();
-            setSession(null);
-          }
+      if (session && (event === 'SIGNED_IN' || event === 'INITIAL_SESSION')) {
+        void clearPreAuthDeviceData();
+        if (event === 'SIGNED_IN') {
+          void useOnboardingStore.getState().hydrate();
         }
-      })();
+      }
     });
 
     return () => subscription.unsubscribe();

@@ -2,7 +2,9 @@ import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { Button, Text } from 'react-native-paper';
 
+import { AuthDivider } from '@/components/auth/AuthDivider';
 import { AuthScreen } from '@/components/auth/AuthScreen';
+import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
 import { GradientButton } from '@/components/ui/GradientButton';
 import { colors } from '@/constants/theme';
 import { isSupabaseConfigured } from '@/lib/supabase/client';
@@ -18,6 +20,10 @@ export default function AuthIndexScreen() {
           EXPO_PUBLIC_SUPABASE_ANON_KEY ekleyin.
         </Text>
       ) : null}
+
+      <GoogleSignInButton disabled={!isSupabaseConfigured} />
+
+      <AuthDivider />
 
       <View style={styles.actions}>
         <GradientButton

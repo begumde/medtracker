@@ -8,7 +8,6 @@ import type {
 
 import { requireSessionUserId } from '@/lib/supabase/auth';
 import { supabase } from '@/lib/supabase/client';
-import { getValidatedSession } from '@/lib/supabase/session';
 
 const DEFAULT_DISPLAY_NAME = 'Kullanıcı';
 const DEFAULT_AGE = 18;
@@ -45,8 +44,8 @@ export async function fetchUserRow(userId: string): Promise<DbUser | null> {
 }
 
 async function assertAuthUserExists(userId: string): Promise<void> {
-  const session = await getValidatedSession();
-  if (!session?.user || session.user.id !== userId) {
+  const { data } = await supabase.auth.getSession();
+  if (!data.session?.user || data.session.user.id !== userId) {
     throw new Error('Oturum geçersiz. Lütfen tekrar giriş yapın.');
   }
 }

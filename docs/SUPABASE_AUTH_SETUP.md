@@ -46,21 +46,43 @@ exp://127.0.0.1:8081/--/auth/callback
 
 `localhost:3000` artık zorunlu değil; kaldırabilir veya sadece web testi için bırakabilirsiniz.
 
-### 2. E-posta doğrulama
+### 2. Google ile giriş
+
+**Google Cloud Console**
+
+1. [Google Cloud Console](https://console.cloud.google.com/) → OAuth consent screen (External, test kullanıcısı ekleyin).
+2. **Credentials → Create OAuth client ID → Web application**.
+3. **Authorized redirect URIs** (zorunlu):
+
+   ```
+   https://<PROJECT_REF>.supabase.co/auth/v1/callback
+   ```
+
+   `PROJECT_REF`: Supabase → Project Settings → Reference ID.
+
+**Supabase Dashboard**
+
+1. **Authentication → Providers → Google** → Enable.
+2. Google **Client ID** ve **Client Secret** yapıştırın.
+3. Redirect URLs (yukarıdaki `medtrack://**` ve Expo Go `exp://**`) aynı kalmalı.
+
+Uygulama: `lib/auth/google.ts` + auth ekranlarındaki **Google ile devam et** butonu.
+
+### 3. E-posta doğrulama
 
 **Authentication → Providers → Email**
 
 - Email açık
 - **Confirm email**: Açık (doğrulama maili için)
 
-### 3. SMTP (Resend)
+### 4. SMTP (Resend)
 
 **Project Settings → Authentication → SMTP**
 
 - Sender: Resend’de doğrulanmış adres (ör. `onboarding@resend.dev` veya kendi domain)
 - Host: `smtp.resend.com`, port `465`, user `resend`, password = API key
 
-### 4. E-posta şablonu (isteğe bağlı)
+### 5. E-posta şablonu (isteğe bağlı)
 
 **Authentication → Email Templates → Confirm signup**
 
