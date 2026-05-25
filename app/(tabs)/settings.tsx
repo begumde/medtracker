@@ -16,9 +16,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, gradients } from '@/constants/theme';
 import { getNotificationPermissionStatus } from '@/lib/notifications';
 import { saveProfile } from '@/lib/storage/profile';
+import { useAuthStore } from '@/store/authStore';
 import { useOnboardingStore } from '@/store/onboardingStore';
 
 export default function SettingsScreen() {
+  const user = useAuthStore((s) => s.user);
+  const signOut = useAuthStore((s) => s.signOut);
   const profile = useOnboardingStore((s) => s.profile);
   const notificationPermission = useOnboardingStore((s) => s.notificationPermission);
   const quietHours = useOnboardingStore((s) => s.quietHours);
@@ -69,6 +72,20 @@ export default function SettingsScreen() {
     });
   };
 
+  const handleSignOut = () => {
+    Alert.alert('Çıkış yap', 'Hesabınızdan çıkış yapmak istediğinize emin misiniz?', [
+      { text: 'İptal', style: 'cancel' },
+      {
+        text: 'Çıkış yap',
+        style: 'destructive',
+        onPress: async () => {
+          await signOut();
+          router.replace('/auth');
+        },
+      },
+    ]);
+  };
+
   const handleResetOnboarding = () => {
     Alert.alert(
       'Onboarding\'i tekrar göster',
@@ -93,6 +110,24 @@ export default function SettingsScreen() {
         <ScrollView
           contentContainerStyle={styles.container}
           showsVerticalScrollIndicator={false}>
+          <Text variant="titleLarge" style={styles.sectionTitle}>
+            Hesap
+          </Text>
+          {user?.email ? (
+            <Text variant="bodyMedium" style={styles.accountEmail}>
+              {user.email}
+            </Text>
+          ) : null}
+          <Button
+            mode="outlined"
+            onPress={handleSignOut}
+            textColor={colors.primaryStart}
+            style={styles.button}>
+            Çıkış yap
+          </Button>
+
+          <Divider style={styles.divider} />
+
           <Text variant="titleLarge" style={styles.sectionTitle}>
             Profil
           </Text>
@@ -184,6 +219,10 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginBottom: 12,
     color: colors.textPrimary,
+  },
+  accountEmail: {
+    opacity: 0.7,
+    marginBottom: 12,
   },
   input: {
     marginBottom: 8,

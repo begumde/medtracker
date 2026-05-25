@@ -2,11 +2,11 @@ import { Stack } from 'expo-router';
 
 export default function AuthLayout() {
   return (
-    <Stack>
-      <Stack.Screen
-        name="sign-up"
-        options={{ title: 'Hesap Oluştur', presentation: 'modal' }}
-      />
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="index" />
+      <Stack.Screen name="sign-in" />
+      <Stack.Screen name="sign-up" />
+      <Stack.Screen name="callback" />
     </Stack>
   );
 }

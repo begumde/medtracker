@@ -6,6 +6,8 @@ import { useEffect } from 'react';
 import { MD3LightTheme, PaperProvider } from 'react-native-paper';
 import 'react-native-reanimated';
 
+import { AuthProvider } from '@/providers/AuthProvider';
+import { useAuthStore } from '@/store/authStore';
 import { useOnboardingStore } from '@/store/onboardingStore';
 
 export { ErrorBoundary } from 'expo-router';
@@ -32,24 +34,26 @@ export default function RootLayout() {
   const [loaded, error] = useFonts({
     SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
   });
-  const hydrate = useOnboardingStore((s) => s.hydrate);
-  const isHydrated = useOnboardingStore((s) => s.isHydrated);
+  const hydrateOnboarding = useOnboardingStore((s) => s.hydrate);
+  const hydrateAuth = useAuthStore((s) => s.hydrate);
+  const onboardingHydrated = useOnboardingStore((s) => s.isHydrated);
+  const authHydrated = useAuthStore((s) => s.isHydrated);
 
   useEffect(() => {
     if (error) throw error;
   }, [error]);
 
   useEffect(() => {
-    hydrate();
-  }, [hydrate]);
+    void Promise.all([hydrateOnboarding(), hydrateAuth()]);
+  }, [hydrateOnboarding, hydrateAuth]);
 
   useEffect(() => {
-    if (loaded && isHydrated) {
+    if (loaded && onboardingHydrated && authHydrated) {
       SplashScreen.hideAsync();
     }
-  }, [loaded, isHydrated]);
+  }, [loaded, onboardingHydrated, authHydrated]);
 
-  if (!loaded || !isHydrated) {
+  if (!loaded || !onboardingHydrated || !authHydrated) {
     return null;
   }
 
@@ -59,7 +63,9 @@ export default function RootLayout() {
       settings={{
         icon: (props) => <MaterialCommunityIcons {...props} />,
       }}>
-      <RootLayoutNav />
+      <AuthProvider>
+        <RootLayoutNav />
+      </AuthProvider>
     </PaperProvider>
   );
 }
@@ -67,9 +73,29 @@ export default function RootLayout() {
 function RootLayoutNav() {
   const segments = useSegments();
   const completed = useOnboardingStore((s) => s.completed);
-  const inOnboarding = segments[0] === 'onboarding';
+  const session = useAuthStore((s) => s.session);
 
-  if (!completed && !inOnboarding) {
+  const inAuth = segments[0] === 'auth';
+  const onAuthCallback = inAuth && segments[1] === 'callback';
+  const inOnboarding = segments[0] === 'onboarding';
+  const isSignedIn = !!session;
+
+  if (!isSignedIn && !inAuth) {
+    return <Redirect href="/auth" />;
+  }
+
+  if (!isSignedIn && onAuthCallback) {
+    // Doğrulama linki işlenirken callback ekranına izin ver
+  } else if (isSignedIn && inAuth && !onAuthCallback) {
+    if (completed) {
+      return <Redirect href="/(tabs)" />;
+    }
+    return <Redirect href="/onboarding/welcome" />;
+  } else if (isSignedIn && onAuthCallback) {
+    // Session oluştu; callback kendi yönlendirmesini yapar
+  }
+
+  if (isSignedIn && !completed && !inOnboarding && !inAuth) {
     return <Redirect href="/onboarding/welcome" />;
   }
 
