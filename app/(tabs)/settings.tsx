@@ -2,62 +2,29 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
-import {
-  Banner,
-  Button,
-  Divider,
-  HelperText,
-  Text,
-  TextInput,
-} from 'react-native-paper';
+import { Banner, Button, Divider, Switch, Text } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { colors, gradients } from '@/constants/theme';
 import { getNotificationPermissionStatus } from '@/lib/notifications';
-import { saveProfile } from '@/lib/storage/profile';
 import { useAuthStore } from '@/store/authStore';
 import { useOnboardingStore } from '@/store/onboardingStore';
+import { usePreferencesStore } from '@/store/preferencesStore';
 
 export default function SettingsScreen() {
   const user = useAuthStore((s) => s.user);
   const signOut = useAuthStore((s) => s.signOut);
-  const profile = useOnboardingStore((s) => s.profile);
   const notificationPermission = useOnboardingStore((s) => s.notificationPermission);
-  const setProfile = useOnboardingStore((s) => s.setProfile);
   const reset = useOnboardingStore((s) => s.reset);
+  const textSize = usePreferencesStore((s) => s.textSize);
+  const setTextSize = usePreferencesStore((s) => s.setTextSize);
 
-  const [displayName, setDisplayName] = useState(profile?.displayName ?? '');
-  const [age, setAge] = useState(profile?.age?.toString() ?? '');
   const [permission, setPermission] = useState(notificationPermission);
-  const [saved, setSaved] = useState(false);
-  const [error, setError] = useState('');
+  const isLargeText = textSize === 'large';
 
   useEffect(() => {
     getNotificationPermissionStatus().then(setPermission);
   }, []);
-
-  const handleSaveProfile = async () => {
-    const ageNumber = parseInt(age, 10);
-    if (displayName.trim().length < 2) {
-      setError('İsim en az 2 karakter olmalı');
-      return;
-    }
-    if (isNaN(ageNumber) || ageNumber < 1 || ageNumber > 120) {
-      setError('Geçerli bir yaş girin (1–120)');
-      return;
-    }
-
-    const updated = {
-      displayName: displayName.trim(),
-      age: ageNumber,
-      updatedAt: new Date().toISOString(),
-    };
-    await saveProfile(updated);
-    await setProfile(updated);
-    setError('');
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
-  };
 
   const handleSignOut = () => {
     Alert.alert('Çıkış yap', 'Hesabınızdan çıkış yapmak istediğinize emin misiniz?', [
@@ -97,39 +64,9 @@ export default function SettingsScreen() {
         <ScrollView
           contentContainerStyle={styles.container}
           showsVerticalScrollIndicator={false}>
-          <Text variant="titleLarge" style={styles.sectionTitle}>
-            Profil
+          <Text variant="headlineSmall" style={styles.pageTitle}>
+            Ayarlar
           </Text>
-          <TextInput
-            label="Adınız"
-            value={displayName}
-            onChangeText={setDisplayName}
-            mode="outlined"
-            style={styles.input}
-            outlineColor={colors.border}
-            activeOutlineColor={colors.primaryStart}
-          />
-          <TextInput
-            label="Yaşınız"
-            value={age}
-            onChangeText={setAge}
-            mode="outlined"
-            keyboardType="number-pad"
-            style={styles.input}
-            outlineColor={colors.border}
-            activeOutlineColor={colors.primaryStart}
-          />
-          {error ? <HelperText type="error">{error}</HelperText> : null}
-          {saved ? <HelperText type="info">Profil kaydedildi</HelperText> : null}
-          <Button
-            mode="contained"
-            onPress={handleSaveProfile}
-            buttonColor={colors.primaryStart}
-            style={styles.button}>
-            Profili kaydet
-          </Button>
-
-          <Divider style={styles.divider} />
 
           <Text variant="titleLarge" style={styles.sectionTitle}>
             Bildirimler
@@ -146,6 +83,26 @@ export default function SettingsScreen() {
           <Text variant="bodySmall" style={styles.notificationHint}>
             İlaçlarınız için planladığınız saatlerde bildirim gönderilir.
           </Text>
+
+          <Divider style={styles.divider} />
+
+          <Text variant="titleLarge" style={styles.sectionTitle}>
+            Görünüm
+          </Text>
+          <View style={styles.switchRow}>
+            <View style={styles.switchText}>
+              <Text variant="bodyLarge" style={styles.switchTitle}>
+                Büyük yazı modu
+              </Text>
+              <Text variant="bodySmall" style={styles.switchHint}>
+                Yaşlı kullanıcılar için yazılar ve dokunma alanları büyütülür.
+              </Text>
+            </View>
+            <Switch
+              value={isLargeText}
+              onValueChange={(value) => void setTextSize(value ? 'large' : 'normal')}
+            />
+          </View>
 
           <Divider style={styles.divider} />
 
@@ -195,6 +152,11 @@ const styles = StyleSheet.create({
     paddingTop: 8,
     paddingBottom: 24,
   },
+  pageTitle: {
+    fontWeight: '700',
+    color: colors.textPrimary,
+    marginBottom: 20,
+  },
   sectionTitle: {
     fontWeight: '600',
     marginBottom: 12,
@@ -203,10 +165,6 @@ const styles = StyleSheet.create({
   accountEmail: {
     opacity: 0.7,
     marginBottom: 12,
-  },
-  input: {
-    marginBottom: 8,
-    backgroundColor: colors.white,
   },
   button: {
     marginTop: 8,
@@ -226,6 +184,24 @@ const styles = StyleSheet.create({
   },
   notificationHint: {
     opacity: 0.6,
+    lineHeight: 20,
+  },
+  switchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: 4,
+  },
+  switchText: {
+    flex: 1,
+  },
+  switchTitle: {
+    color: colors.textPrimary,
+    fontWeight: '600',
+  },
+  switchHint: {
+    opacity: 0.65,
+    marginTop: 4,
     lineHeight: 20,
   },
 });

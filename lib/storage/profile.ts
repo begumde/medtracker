@@ -1,7 +1,7 @@
+import { getLocalProfile, saveLocalProfile } from '@/lib/storage/local/profile';
 import { getSessionUserId } from '@/lib/supabase/auth';
 import { isSupabaseConfigured } from '@/lib/supabase/client';
 import { fetchUserRow, syncProfileToUser } from '@/lib/supabase/users';
-import { getLocalProfile, saveLocalProfile } from '@/lib/storage/local/profile';
 import type { UserProfile } from '@/types';
 
 export async function getProfile(): Promise<UserProfile | null> {
@@ -14,6 +14,7 @@ export async function getProfile(): Promise<UserProfile | null> {
           displayName: row.display_name,
           age: row.age,
           updatedAt: row.updated_at,
+          avatarPath: row.avatar_path ?? null,
         };
       }
     }

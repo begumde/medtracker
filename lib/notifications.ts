@@ -122,3 +122,12 @@ export async function scheduleMedicationNotifications(
     }
   }
 }
+
+export async function cancelMedicationNotifications(medicationId: string): Promise<void> {
+  const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+  await Promise.all(
+    scheduled
+      .filter((item) => item.content.data?.medicationId === medicationId)
+      .map((item) => Notifications.cancelScheduledNotificationAsync(item.identifier))
+  );
+}

@@ -1,22 +1,29 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import type { BottomTabBarProps } from 'expo-router/build/react-navigation/bottom-tabs/types';
 import { LinearGradient } from 'expo-linear-gradient';
+import type { BottomTabBarProps } from 'expo-router/build/react-navigation/bottom-tabs/types';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, gradients, radii, shadows } from '@/constants/theme';
+import { useScaledStyles } from '@/hooks/useScaledStyles';
+import type { TypographyHelpers } from '@/hooks/useTypography';
+import { useTypography } from '@/hooks/useTypography';
 
 type TabIcon = keyof typeof MaterialCommunityIcons.glyphMap;
 
 const TAB_CONFIG: Record<string, { label: string; icon: TabIcon; iconActive: TabIcon }> = {
   index: { label: 'Bugün', icon: 'home-outline', iconActive: 'home' },
   calendar: { label: 'Takvim', icon: 'calendar-outline', iconActive: 'calendar' },
-  settings: { label: 'Ayarlar', icon: 'account-outline', iconActive: 'account' },
+  profile: { label: 'Profil', icon: 'account-outline', iconActive: 'account' },
+  settings: { label: 'Ayarlar', icon: 'cog-outline', iconActive: 'cog' },
 };
 
 export function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
+  const styles = useScaledStyles(createTabBarStyles);
+  const { isLarge } = useTypography();
+  const iconSize = isLarge ? 28 : 24;
 
   return (
     <View style={styles.container}>
@@ -59,7 +66,7 @@ export function CustomTabBar({ state, descriptors, navigation }: BottomTabBarPro
               ) : null}
               <MaterialCommunityIcons
                 name={isFocused ? config.iconActive : config.icon}
-                size={24}
+                size={iconSize}
                 color={isFocused ? colors.primaryStart : colors.tabInactive}
               />
               <Text style={[styles.label, isFocused && styles.labelActive]}>{config.label}</Text>
@@ -71,7 +78,8 @@ export function CustomTabBar({ state, descriptors, navigation }: BottomTabBarPro
   );
 }
 
-const styles = StyleSheet.create({
+function createTabBarStyles({ fs, sp }: TypographyHelpers) {
+  return StyleSheet.create({
   container: {
     backgroundColor: colors.white,
     borderTopLeftRadius: radii.tabBar,
@@ -80,20 +88,21 @@ const styles = StyleSheet.create({
   },
   bar: {
     flexDirection: 'row',
-    paddingTop: 18,
+    paddingTop: sp(18),
   },
   tab: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     paddingTop: 2,
-    paddingBottom: 10,
+    paddingBottom: sp(10),
     position: 'relative',
+    minHeight: sp(52),
   },
   activeIndicator: {
     position: 'absolute',
     bottom: 0,
-    width: 48,
+    width: sp(48),
     height: 3,
     borderRadius: 99,
     overflow: 'hidden',
@@ -103,7 +112,7 @@ const styles = StyleSheet.create({
     borderRadius: 99,
   },
   label: {
-    fontSize: 11,
+    fontSize: fs(11),
     marginTop: 2,
     color: colors.tabInactive,
   },
@@ -112,3 +121,4 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
 });
+}

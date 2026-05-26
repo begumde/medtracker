@@ -3,4 +3,5 @@ export const STORAGE_KEYS = {
   profile: '@medtrack/profile',
   medications: '@medtrack/medications',
   cloudSynced: '@medtrack/cloud_synced',
+  preferences: '@medtrack/preferences',
 } as const;

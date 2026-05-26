@@ -1,4 +1,4 @@
-import { addDays, format } from 'date-fns';
+import { addDays } from 'date-fns';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
@@ -7,9 +7,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { MedicationScheduleFields } from '@/components/medication/MedicationScheduleFields';
 import { colors } from '@/constants/theme';
+import {
+  areScheduleTimesValid,
+  getDefaultTimesForCount,
+  type TimesPerDay,
+} from '@/lib/medication-schedule';
 import { scheduleMedicationNotifications } from '@/lib/notifications';
 import { addMedication } from '@/lib/storage/medications';
-import { isValidDateRange, isValidTime, toDateString } from '@/lib/time';
+import { isValidDateRange, toDateString } from '@/lib/time';
 import { useOnboardingStore } from '@/store/onboardingStore';
 
 export default function AddMedicationScreen() {
@@ -17,32 +22,33 @@ export default function AddMedicationScreen() {
 
   const [name, setName] = useState('');
   const [dose, setDose] = useState('');
-  const [time, setTime] = useState('08:00');
+  const [timesPerDay, setTimesPerDay] = useState<TimesPerDay>(1);
+  const [times, setTimes] = useState(() => getDefaultTimesForCount(1));
   const [startDate, setStartDate] = useState(toDateString(new Date()));
   const [endDate, setEndDate] = useState(toDateString(addDays(new Date(), 30)));
   const [saving, setSaving] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState('');
 
   const isNameValid = name.trim().length >= 2;
-  const isScheduleValid = isValidTime(time) && isValidDateRange(startDate, endDate);
+  const isScheduleValid = isValidDateRange(startDate, endDate) && areScheduleTimesValid(times);
 
   const handleSave = async () => {
     setSubmitted(true);
     if (!isNameValid || !isScheduleValid) return;
 
     setSaving(true);
+    setError('');
     try {
       const medication = await addMedication({
         name: name.trim(),
         dose: dose.trim() || undefined,
-        schedules: [
-          {
-            time,
-            startDate,
-            endDate,
-            enabled: true,
-          },
-        ],
+        schedules: times.map((time) => ({
+          time,
+          startDate,
+          endDate,
+          enabled: true,
+        })),
       });
 
       if (notificationPermission === 'granted') {
@@ -50,6 +56,9 @@ export default function AddMedicationScreen() {
       }
 
       router.back();
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'İlaç kaydedilemedi.';
+      setError(message);
     } finally {
       setSaving(false);
     }
@@ -62,7 +71,7 @@ export default function AddMedicationScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <Text variant="bodyLarge" style={styles.subtitle}>
-            İlaç bilgilerini girin, kullanım tarihlerini ve hatırlatma saatini seçin.
+            İlaç bilgilerini girin, günde kaç kez alacağınızı ve hatırlatma saatlerini seçin.
           </Text>
 
           <TextInput
@@ -80,7 +89,7 @@ export default function AddMedicationScreen() {
           ) : null}
 
           <TextInput
-            label="Doz (opsiyonel)"
+            label="Her seferde (opsiyonel)"
             value={dose}
             onChangeText={setDose}
             mode="outlined"
@@ -91,10 +100,12 @@ export default function AddMedicationScreen() {
           />
 
           <MedicationScheduleFields
-            time={time}
+            times={times}
+            timesPerDay={timesPerDay}
             startDate={startDate}
             endDate={endDate}
-            onTimeChange={setTime}
+            onTimesChange={setTimes}
+            onTimesPerDayChange={setTimesPerDay}
             onStartDateChange={setStartDate}
             onEndDateChange={setEndDate}
             submitted={submitted}
@@ -102,6 +113,7 @@ export default function AddMedicationScreen() {
         </ScrollView>
 
         <View style={styles.footer}>
+          {error ? <HelperText type="error">{error}</HelperText> : null}
           <Button
             mode="contained"
             onPress={handleSave}

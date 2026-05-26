@@ -2,6 +2,8 @@ export interface UserProfile {
   displayName: string;
   age: number;
   updatedAt: string;
+  avatarPath?: string | null;
+  avatarUrl?: string | null;
 }
 
 export interface OnboardingConsents {

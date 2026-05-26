@@ -1,23 +1,35 @@
-import type { DbUser } from '@/types/database';
 import type {
   NotificationPermissionStatus,
   OnboardingConsents,
   OnboardingState,
   UserProfile,
 } from '@/types';
+import type { DbUser } from '@/types/database';
 
+import { getAvatarSignedUrl } from '@/lib/supabase/avatars';
 import { requireSessionUserId } from '@/lib/supabase/auth';
 import { supabase } from '@/lib/supabase/client';
 
 const DEFAULT_DISPLAY_NAME = 'Kullanıcı';
 const DEFAULT_AGE = 18;
 
-export function dbUserToOnboardingState(row: DbUser): OnboardingState {
-  const profile: UserProfile = {
+export function dbUserToProfile(row: DbUser): UserProfile {
+  return {
     displayName: row.display_name,
     age: row.age,
     updatedAt: row.updated_at,
+    avatarPath: row.avatar_path ?? null,
   };
+}
+
+export async function profileWithAvatarUrl(profile: UserProfile): Promise<UserProfile> {
+  if (!profile.avatarPath) return profile;
+  const avatarUrl = await getAvatarSignedUrl(profile.avatarPath);
+  return { ...profile, avatarUrl: avatarUrl ?? null };
+}
+
+export function dbUserToOnboardingState(row: DbUser): OnboardingState {
+  const profile: UserProfile = dbUserToProfile(row);
 
   const consents: OnboardingConsents | undefined =
     row.kvkk_accepted_at && row.medical_disclaimer_accepted_at
@@ -149,5 +161,9 @@ export async function syncOnboardingCompletedToUser(userId: string, completedAt:
 export async function loadOnboardingStateFromUser(userId: string): Promise<OnboardingState | null> {
   const row = await fetchUserRow(userId);
   if (!row) return null;
-  return dbUserToOnboardingState(row);
+  const state = dbUserToOnboardingState(row);
+  if (state.profile) {
+    state.profile = await profileWithAvatarUrl(state.profile);
+  }
+  return state;
 }

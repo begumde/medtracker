@@ -1,7 +1,7 @@
-import { format, getDay, parseISO } from 'date-fns';
+import { format, getDay, isValid, parseISO } from 'date-fns';
 import { tr } from 'date-fns/locale';
 
-import type { Schedule } from '@/types';
+import type { Medication, Schedule } from '@/types';
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -16,6 +16,9 @@ export function isValidDateString(value: string): boolean {
 }
 
 export function toDateString(date: Date): string {
+  if (!isValid(date)) {
+    return format(new Date(), 'yyyy-MM-dd');
+  }
   return format(date, 'yyyy-MM-dd');
 }
 
@@ -34,6 +37,17 @@ export function dateToTimeString(date: Date): string {
   const hour = String(date.getHours()).padStart(2, '0');
   const minute = String(date.getMinutes()).padStart(2, '0');
   return `${hour}:${minute}`;
+}
+
+/** 24 saat formatı, dakika nokta ile (ör. 19.00, 09.30). */
+export function formatTimeDisplay(time: string): string {
+  const [hStr, mStr] = time.split(':');
+  const h = Number(hStr);
+  const m = Number(mStr);
+  if (Number.isNaN(h) || Number.isNaN(m)) return time;
+  const hour = String(h).padStart(2, '0');
+  const minute = String(m).padStart(2, '0');
+  return `${hour}.${minute}`;
 }
 
 export function isValidDateRange(startDate: string, endDate: string): boolean {
@@ -65,6 +79,7 @@ function legacyScheduleMatchesDay(daysOfWeek: number[], dayIndex: number): boole
 
 export function scheduleMatchesDate(schedule: Schedule, date: Date): boolean {
   if (!schedule.enabled) return false;
+  if (!isValid(date)) return false;
 
   if (schedule.startDate && schedule.endDate) {
     const day = toDateString(date);
@@ -76,6 +91,70 @@ export function scheduleMatchesDate(schedule: Schedule, date: Date): boolean {
   }
 
   return false;
+}
+
+/** Bugünkü doz saatleri ve (hepsi aynıysa) tek tarih aralığı. */
+export function formatTodayScheduleSummary(
+  schedules: Schedule[],
+  date: Date = new Date()
+): { times: string; dateRange: string | null } {
+  const active = schedules
+    .filter((s) => scheduleMatchesDate(s, date))
+    .sort((a, b) => a.time.localeCompare(b.time));
+
+  if (active.length === 0) {
+    return { times: '', dateRange: null };
+  }
+
+  const times = active.map((s) => s.time).join(' · ');
+  const { startDate, endDate } = active[0];
+  const sameRange = active.every(
+    (s) => s.startDate === startDate && s.endDate === endDate
+  );
+  const dateRange =
+    sameRange && startDate && endDate ? formatDateRange(startDate, endDate) : null;
+
+  return { times, dateRange };
+}
+
+export interface NextDoseSlot {
+  time: string;
+  medications: Medication[];
+}
+
+/** Sıradaki doz saati ve o saatte alınacak tüm ilaçlar. */
+export function getNextDoseSlot(
+  medications: Medication[],
+  date: Date = new Date()
+): NextDoseSlot | null {
+  const now = format(date, 'HH:mm');
+
+  const entries = medications
+    .flatMap((med) =>
+      med.schedules
+        .filter((s) => scheduleMatchesDate(s, date))
+        .map((s) => ({ medication: med, time: s.time }))
+    )
+    .sort(
+      (a, b) =>
+        a.time.localeCompare(b.time) ||
+        a.medication.name.localeCompare(b.medication.name, 'tr')
+    );
+
+  if (entries.length === 0) return null;
+
+  const slotTime = entries.find((entry) => entry.time >= now)?.time;
+  if (!slotTime) return null;
+
+  const seen = new Set<string>();
+  const medicationsAtSlot: Medication[] = [];
+  for (const entry of entries) {
+    if (entry.time !== slotTime || seen.has(entry.medication.id)) continue;
+    seen.add(entry.medication.id);
+    medicationsAtSlot.push(entry.medication);
+  }
+
+  return { time: slotTime, medications: medicationsAtSlot };
 }
 
 export function getScheduleDateRange(schedule: Schedule): { startDate: string; endDate: string } | null {

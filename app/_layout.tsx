@@ -2,13 +2,15 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useFonts } from 'expo-font';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect, useRef } from 'react';
-import { MD3LightTheme, PaperProvider } from 'react-native-paper';
+import { useEffect, useRef, useMemo } from 'react';
+import { PaperProvider } from 'react-native-paper';
 import 'react-native-reanimated';
 
 import { AuthProvider } from '@/providers/AuthProvider';
+import { createPaperTheme } from '@/lib/paper-theme';
 import { useAuthStore } from '@/store/authStore';
 import { useOnboardingStore } from '@/store/onboardingStore';
+import { usePreferencesStore } from '@/store/preferencesStore';
 
 export { ErrorBoundary } from 'expo-router';
 
@@ -18,17 +20,20 @@ export const unstable_settings = {
 
 SplashScreen.preventAutoHideAsync();
 
-const theme = {
-  ...MD3LightTheme,
-  colors: {
-    ...MD3LightTheme.colors,
-    primary: '#8B78FF',
-    secondary: '#5451D6',
-    background: '#F8F6FF',
-    surface: '#FFFFFF',
-    outline: '#E8E8F0',
-  },
-};
+function ThemedApp({ children }: { children: React.ReactNode }) {
+  const textSize = usePreferencesStore((s) => s.textSize);
+  const theme = useMemo(() => createPaperTheme(textSize), [textSize]);
+
+  return (
+    <PaperProvider
+      theme={theme}
+      settings={{
+        icon: (props) => <MaterialCommunityIcons {...props} />,
+      }}>
+      {children}
+    </PaperProvider>
+  );
+}
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({
@@ -36,8 +41,10 @@ export default function RootLayout() {
   });
   const hydrateOnboarding = useOnboardingStore((s) => s.hydrate);
   const hydrateAuth = useAuthStore((s) => s.hydrate);
+  const hydratePreferences = usePreferencesStore((s) => s.hydrate);
   const onboardingHydrated = useOnboardingStore((s) => s.isHydrated);
   const authHydrated = useAuthStore((s) => s.isHydrated);
+  const preferencesHydrated = usePreferencesStore((s) => s.isHydrated);
 
   useEffect(() => {
     if (error) throw error;
@@ -47,29 +54,26 @@ export default function RootLayout() {
     void (async () => {
       await hydrateAuth();
       await hydrateOnboarding();
+      await hydratePreferences();
     })();
-  }, [hydrateAuth, hydrateOnboarding]);
+  }, [hydrateAuth, hydrateOnboarding, hydratePreferences]);
 
   useEffect(() => {
-    if (loaded && onboardingHydrated && authHydrated) {
+    if (loaded && onboardingHydrated && authHydrated && preferencesHydrated) {
       SplashScreen.hideAsync();
     }
-  }, [loaded, onboardingHydrated, authHydrated]);
+  }, [loaded, onboardingHydrated, authHydrated, preferencesHydrated]);
 
-  if (!loaded || !onboardingHydrated || !authHydrated) {
+  if (!loaded || !onboardingHydrated || !authHydrated || !preferencesHydrated) {
     return null;
   }
 
   return (
-    <PaperProvider
-      theme={theme}
-      settings={{
-        icon: (props) => <MaterialCommunityIcons {...props} />,
-      }}>
+    <ThemedApp>
       <AuthProvider>
         <RootLayoutNav />
       </AuthProvider>
-    </PaperProvider>
+    </ThemedApp>
   );
 }
 

@@ -6,9 +6,14 @@ import { Button, HelperText, TextInput } from 'react-native-paper';
 
 import { MedicationScheduleFields } from '@/components/medication/MedicationScheduleFields';
 import { OnboardingScreen } from '@/components/onboarding/OnboardingScreen';
+import {
+  areScheduleTimesValid,
+  getDefaultTimesForCount,
+  type TimesPerDay,
+} from '@/lib/medication-schedule';
 import { scheduleMedicationNotifications } from '@/lib/notifications';
 import { addMedication } from '@/lib/storage/medications';
-import { isValidDateRange, isValidTime, toDateString } from '@/lib/time';
+import { isValidDateRange, toDateString } from '@/lib/time';
 import { useOnboardingStore } from '@/store/onboardingStore';
 
 export default function FirstMedicationScreen() {
@@ -17,14 +22,15 @@ export default function FirstMedicationScreen() {
 
   const [name, setName] = useState('');
   const [dose, setDose] = useState('');
-  const [time, setTime] = useState('08:00');
+  const [timesPerDay, setTimesPerDay] = useState<TimesPerDay>(1);
+  const [times, setTimes] = useState(() => getDefaultTimesForCount(1));
   const [startDate, setStartDate] = useState(toDateString(new Date()));
   const [endDate, setEndDate] = useState(toDateString(addDays(new Date(), 30)));
   const [saving, setSaving] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
   const isNameValid = name.trim().length >= 2;
-  const isScheduleValid = isValidTime(time) && isValidDateRange(startDate, endDate);
+  const isScheduleValid = isValidDateRange(startDate, endDate) && areScheduleTimesValid(times);
 
   const finishOnboarding = async () => {
     await markCompleted();
@@ -40,14 +46,12 @@ export default function FirstMedicationScreen() {
       const medication = await addMedication({
         name: name.trim(),
         dose: dose.trim() || undefined,
-        schedules: [
-          {
-            time,
-            startDate,
-            endDate,
-            enabled: true,
-          },
-        ],
+        schedules: times.map((time) => ({
+          time,
+          startDate,
+          endDate,
+          enabled: true,
+        })),
       });
 
       if (notificationPermission === 'granted') {
@@ -94,7 +98,7 @@ export default function FirstMedicationScreen() {
       ) : null}
 
       <TextInput
-        label="Doz (opsiyonel)"
+        label="Her seferde (opsiyonel)"
         value={dose}
         onChangeText={setDose}
         mode="outlined"
@@ -103,10 +107,12 @@ export default function FirstMedicationScreen() {
       />
 
       <MedicationScheduleFields
-        time={time}
+        times={times}
+        timesPerDay={timesPerDay}
         startDate={startDate}
         endDate={endDate}
-        onTimeChange={setTime}
+        onTimesChange={setTimes}
+        onTimesPerDayChange={setTimesPerDay}
         onStartDateChange={setStartDate}
         onEndDateChange={setEndDate}
         submitted={submitted}

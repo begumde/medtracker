@@ -8,6 +8,7 @@ export interface DbUser {
   medical_disclaimer_accepted_at: string | null;
   onboarding_completed_at: string | null;
   notification_permission: NotificationPermissionStatus;
+  avatar_path?: string | null;
   created_at: string;
   updated_at: string;
 }

@@ -6,14 +6,29 @@ import { Text as PaperText } from 'react-native-paper';
 
 import { IosDateTimePickerModal } from '@/components/ui/IosDateTimePickerModal';
 import { colors, radii } from '@/constants/theme';
+import { useScaledStyles } from '@/hooks/useScaledStyles';
+import type { TypographyHelpers } from '@/hooks/useTypography';
 import { dateToTimeString, timeStringToDate } from '@/lib/time';
 
 interface TimePickerProps {
   time: string;
   onChange: (time: string) => void;
+  /** Üst başlık; verilmezse "Hatırlatma saati" */
+  sectionLabel?: string;
+  /** Alan etiketi; verilmezse "Saat" */
+  fieldLabel?: string;
+  /** false ise üst başlık gizlenir (çoklu doz listesinde) */
+  showSectionLabel?: boolean;
 }
 
-export function TimePicker({ time, onChange }: TimePickerProps) {
+export function TimePicker({
+  time,
+  onChange,
+  sectionLabel = 'Hatırlatma saati',
+  fieldLabel = 'Saat',
+  showSectionLabel = true,
+}: TimePickerProps) {
+  const styles = useScaledStyles(createTimePickerStyles);
   const [showPicker, setShowPicker] = useState(false);
 
   const handleChange = (event: DateTimePickerEvent, date?: Date) => {
@@ -29,11 +44,13 @@ export function TimePicker({ time, onChange }: TimePickerProps) {
     setShowPicker(false);
   };
 
+  const pickerTitle = showSectionLabel ? sectionLabel : fieldLabel;
+
   return (
     <View style={styles.wrap}>
-      <PaperText style={styles.label}>Hatırlatma saati</PaperText>
+      {showSectionLabel ? <PaperText style={styles.label}>{sectionLabel}</PaperText> : null}
       <Pressable onPress={() => setShowPicker(true)} style={styles.field}>
-        <PaperText style={styles.fieldLabel}>Saat</PaperText>
+        <PaperText style={styles.fieldLabelText}>{fieldLabel}</PaperText>
         <View style={styles.fieldValueRow}>
           <MaterialCommunityIcons name="clock-outline" size={20} color={colors.primaryStart} />
           <Text style={styles.fieldValue}>{time}</Text>
@@ -46,7 +63,7 @@ export function TimePicker({ time, onChange }: TimePickerProps) {
           visible={showPicker}
           mode="time"
           value={timeStringToDate(time)}
-          title="Hatırlatma saati"
+          title={pickerTitle}
           is24Hour
           onConfirm={handleIosConfirm}
           onDismiss={() => setShowPicker(false)}
@@ -66,12 +83,13 @@ export function TimePicker({ time, onChange }: TimePickerProps) {
   );
 }
 
-const styles = StyleSheet.create({
+function createTimePickerStyles({ fs, sp }: TypographyHelpers) {
+  return StyleSheet.create({
   wrap: {
     marginBottom: 16,
   },
   label: {
-    fontSize: 14,
+    fontSize: fs(14),
     fontWeight: '600',
     color: colors.textPrimary,
     marginBottom: 10,
@@ -81,11 +99,13 @@ const styles = StyleSheet.create({
     borderRadius: radii.card,
     borderWidth: 1,
     borderColor: colors.border,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
+    paddingHorizontal: sp(12),
+    paddingVertical: sp(12),
+    minHeight: sp(56),
+    justifyContent: 'center',
   },
-  fieldLabel: {
-    fontSize: 11,
+  fieldLabelText: {
+    fontSize: fs(11),
     color: colors.textSecondary,
     marginBottom: 6,
   },
@@ -96,9 +116,10 @@ const styles = StyleSheet.create({
   },
   fieldValue: {
     flex: 1,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: fs(13),
+    lineHeight: fs(18),
     fontWeight: '600',
     color: colors.textPrimary,
   },
 });
+}

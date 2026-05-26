@@ -1,17 +1,22 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { format } from 'date-fns';
 import { tr } from 'date-fns/locale';
-import { router, useFocusEffect } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { FlatList, Pressable, ScrollView, StyleSheet, View, Alert } from 'react-native';
 import { Text } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { GradientCard } from '@/components/ui/GradientCard';
 import { colors, gradients, radii, shadows } from '@/constants/theme';
-import { scheduleMatchesDate, formatDateRange } from '@/lib/time';
-import { getMedications } from '@/lib/storage/medications';
+import { useScaledStyles } from '@/hooks/useScaledStyles';
+import type { TypographyHelpers } from '@/hooks/useTypography';
+import { useTypography } from '@/hooks/useTypography';
+import { getMedications, deleteMedication } from '@/lib/storage/medications';
+import { cancelMedicationNotifications } from '@/lib/notifications';
+import { formatTodayScheduleSummary, getNextDoseSlot, scheduleMatchesDate } from '@/lib/time';
 import { useOnboardingStore } from '@/store/onboardingStore';
 import type { Medication } from '@/types';
 
@@ -25,23 +30,9 @@ function countTodayDoses(medications: Medication[]): number {
   }, 0);
 }
 
-function getNextMedication(medications: Medication[]): Medication | null {
-  const today = new Date();
-  const now = format(new Date(), 'HH:mm');
-
-  const withTodaySchedules = medications
-    .flatMap((med) =>
-      med.schedules
-        .filter((s) => scheduleMatchesDate(s, today))
-        .map((s) => ({ med, time: s.time }))
-    )
-    .sort((a, b) => a.time.localeCompare(b.time));
-
-  const upcoming = withTodaySchedules.find((item) => item.time >= now);
-  return upcoming?.med ?? withTodaySchedules[0]?.med ?? medications[0] ?? null;
-}
-
 export default function HomeScreen() {
+  const styles = useScaledStyles(createHomeStyles);
+  const { isLarge } = useTypography();
   const profile = useOnboardingStore((s) => s.profile);
   const [medications, setMedications] = useState<Medication[]>([]);
 
@@ -49,6 +40,32 @@ export default function HomeScreen() {
     const data = await getMedications();
     setMedications(data);
   }, []);
+
+  const confirmDeleteMedication = useCallback(
+    (medication: Medication) => {
+      Alert.alert(
+        'İlacı sil',
+        `"${medication.name}" silinsin mi? Planlı hatırlatmalar da kaldırılır.`,
+        [
+          { text: 'İptal', style: 'cancel' },
+          {
+            text: 'Sil',
+            style: 'destructive',
+            onPress: async () => {
+              try {
+                await deleteMedication(medication.id);
+                await cancelMedicationNotifications(medication.id);
+                await loadMedications();
+              } catch {
+                Alert.alert('Hata', 'İlaç silinemedi. Tekrar deneyin.');
+              }
+            },
+          },
+        ]
+      );
+    },
+    [loadMedications]
+  );
 
   useFocusEffect(
     useCallback(() => {
@@ -61,32 +78,22 @@ export default function HomeScreen() {
   const dateLabel = format(today, 'd MMMM', { locale: tr });
   const greeting = profile?.displayName ? `Merhaba, ${profile.displayName}` : 'Merhaba';
   const todayDoses = countTodayDoses(medications);
-  const nextMed = getNextMedication(medications);
+  const nextSlot = useMemo(() => getNextDoseSlot(medications, today), [medications]);
 
   const stats = useMemo(
     () => [
       {
-        label: 'Toplam',
-        value: medications.length,
-        colors: gradients.green,
-      },
-      {
-        label: 'Bugün',
+        label: 'Bugünkü dozlar',
         value: todayDoses,
         colors: gradients.orange,
       },
       {
-        label: 'Aktif',
-        value: medications.filter((m) => m.schedules.some((s) => s.enabled)).length,
-        colors: gradients.pink,
-      },
-      {
-        label: 'Planlı',
-        value: medications.reduce((sum, m) => sum + m.schedules.filter((s) => s.enabled).length, 0),
-        colors: gradients.blue,
+        label: 'İlaç sayısı',
+        value: medications.length,
+        colors: gradients.green,
       },
     ],
-    [medications, todayDoses]
+    [medications.length, todayDoses]
   );
 
   return (
@@ -102,7 +109,19 @@ export default function HomeScreen() {
           </View>
           <View style={styles.headerActions}>
             <View style={styles.avatar}>
-              <MaterialCommunityIcons name="account" size={28} color={colors.primaryStart} />
+              {profile?.avatarUrl ? (
+                <Image
+                  source={{ uri: profile.avatarUrl }}
+                  style={styles.avatarImage}
+                  contentFit="cover"
+                />
+              ) : (
+                <MaterialCommunityIcons
+                  name="account"
+                  size={isLarge ? 32 : 28}
+                  color={colors.primaryStart}
+                />
+              )}
             </View>
           </View>
         </View>
@@ -114,46 +133,26 @@ export default function HomeScreen() {
             : 'Bugün için planlı doz yok'}
         </Text>
 
-        {nextMed ? (
+        {nextSlot ? (
           <GradientCard colors={gradients.primary} style={styles.featuredCard}>
-            <Text style={styles.featuredTitle}>{nextMed.name}</Text>
-            {nextMed.dose ? (
-              <Text style={styles.featuredSub}>{nextMed.dose}</Text>
-            ) : null}
-            <View style={styles.featuredFooter}>
-              <View style={styles.avatarStack}>
-                <View style={[styles.miniAvatar, { backgroundColor: '#FFD29D' }]} />
-                <View style={[styles.miniAvatar, styles.miniAvatarOverlap, { backgroundColor: '#B1EEFF' }]} />
-              </View>
-              <Text style={styles.featuredNow}>Şimdi</Text>
+            <View style={styles.featuredMedList}>
+              {nextSlot.medications.map((med) => (
+                <Text key={med.id} style={styles.featuredTitle}>
+                  {med.name}
+                </Text>
+              ))}
             </View>
           </GradientCard>
         ) : null}
 
-        <Text style={styles.sectionTitle}>Aylık Özet</Text>
-        <View style={styles.statsGrid}>
-          <View style={styles.statsRow}>
-            {stats.slice(0, 2).map((stat) => (
-              <GradientCard
-                key={stat.label}
-                colors={stat.colors}
-                style={styles.statCard}>
-                <Text style={styles.statValue}>{stat.value}</Text>
-                <Text style={styles.statLabel}>{stat.label}</Text>
-              </GradientCard>
-            ))}
-          </View>
-          <View style={styles.statsRow}>
-            {stats.slice(2, 4).map((stat) => (
-              <GradientCard
-                key={stat.label}
-                colors={stat.colors}
-                style={styles.statCard}>
-                <Text style={styles.statValue}>{stat.value}</Text>
-                <Text style={styles.statLabel}>{stat.label}</Text>
-              </GradientCard>
-            ))}
-          </View>
+        <Text style={styles.sectionTitle}>Özet</Text>
+        <View style={styles.statsRow}>
+          {stats.map((stat) => (
+            <GradientCard key={stat.label} colors={stat.colors} style={styles.statCard}>
+              <Text style={styles.statValue}>{stat.value}</Text>
+              <Text style={styles.statLabel}>{stat.label}</Text>
+            </GradientCard>
+          ))}
         </View>
 
         {medications.length === 0 ? (
@@ -177,27 +176,57 @@ export default function HomeScreen() {
           </View>
         ) : (
           <View style={styles.listSection}>
-            <Text style={styles.sectionTitle}>Bugünkü İlaçlar</Text>
+            <View style={styles.listSectionHeader}>
+              <Text style={[styles.sectionTitle, styles.sectionTitleInRow]}>Bugünkü İlaçlar</Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Yeni ilaç ekle"
+                onPress={() => router.push('/medication/add')}
+                style={styles.addIconButton}>
+                <LinearGradient
+                  colors={[...gradients.primary]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={styles.addIconButtonInner}>
+                  <MaterialCommunityIcons name="plus" size={22} color={colors.white} />
+                </LinearGradient>
+              </Pressable>
+            </View>
             <FlatList
               data={medications}
               scrollEnabled={false}
               keyExtractor={(item) => item.id}
               contentContainerStyle={styles.list}
-              renderItem={({ item }) => (
+              renderItem={({ item }) => {
+                const { times, dateRange } = formatTodayScheduleSummary(item.schedules);
+
+                return (
                 <View style={styles.medCard}>
-                  <Text style={styles.medName}>{item.name}</Text>
-                  {item.dose ? <Text style={styles.medDose}>{item.dose}</Text> : null}
+                  <View style={styles.medCardHeader}>
+                    <View style={styles.medCardMain}>
+                      <Text style={styles.medName}>{item.name}</Text>
+                      {item.dose ? <Text style={styles.medDose}>{item.dose}</Text> : null}
+                    </View>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`${item.name} ilacını sil`}
+                      hitSlop={8}
+                      onPress={() => confirmDeleteMedication(item)}
+                      style={styles.deleteButton}>
+                      <MaterialCommunityIcons
+                        name="trash-can-outline"
+                        size={20}
+                        color={colors.textMuted}
+                      />
+                    </Pressable>
+                  </View>
                   <Text style={styles.medSchedule}>
-                    {item.schedules
-                      .filter((s) => scheduleMatchesDate(s, new Date()))
-                      .map(
-                        (s) =>
-                          `${s.time}${s.startDate && s.endDate ? ` · ${formatDateRange(s.startDate, s.endDate)}` : ''}`
-                      )
-                      .join(' · ')}
+                    {times || 'Bugün planlı doz yok'}
                   </Text>
+                  {dateRange ? <Text style={styles.medDateRange}>{dateRange}</Text> : null}
                 </View>
-              )}
+                );
+              }}
             />
           </View>
         )}
@@ -207,7 +236,11 @@ export default function HomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createHomeStyles({ fs, sp }: TypographyHelpers) {
+  const avatarSize = sp(48);
+  const addIconSize = sp(44);
+
+  return StyleSheet.create({
   safe: {
     flex: 1,
     backgroundColor: colors.backgroundEnd,
@@ -227,13 +260,13 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   dayName: {
-    fontSize: 14,
+    fontSize: fs(14),
     color: colors.textMuted,
     opacity: 0.7,
     textTransform: 'capitalize',
   },
   dateLabel: {
-    fontSize: 24,
+    fontSize: fs(24),
     fontWeight: '700',
     color: colors.textDark,
     letterSpacing: 0.5,
@@ -244,91 +277,69 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   avatar: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: avatarSize,
+    height: avatarSize,
+    borderRadius: avatarSize / 2,
     backgroundColor: '#EDE9FF',
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  avatarImage: {
+    width: avatarSize,
+    height: avatarSize,
   },
   greeting: {
-    fontSize: 28,
+    fontSize: fs(28),
     fontWeight: '700',
     color: colors.textPrimary,
     letterSpacing: -0.5,
     marginBottom: 4,
   },
   greetingSub: {
-    fontSize: 14,
+    fontSize: fs(14),
     color: colors.textSecondary,
     marginBottom: 16,
   },
   featuredCard: {
     marginBottom: 20,
   },
+  featuredMedList: {
+    gap: 6,
+  },
   featuredTitle: {
     color: colors.white,
-    fontSize: 16,
+    fontSize: fs(16),
     fontWeight: '700',
-    marginBottom: 4,
-  },
-  featuredSub: {
-    color: 'rgba(255,255,255,0.85)',
-    fontSize: 12,
-    marginBottom: 16,
-  },
-  featuredFooter: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  avatarStack: {
-    flexDirection: 'row',
-  },
-  miniAvatar: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.5)',
-  },
-  miniAvatarOverlap: {
-    marginLeft: -8,
-  },
-  featuredNow: {
-    color: colors.white,
-    fontSize: 10,
   },
   sectionTitle: {
-    fontSize: 24,
+    fontSize: fs(24),
     fontWeight: '700',
     color: colors.textDark,
     marginBottom: 10,
-  },
-  statsGrid: {
-    gap: 8,
-    marginBottom: 20,
   },
   statsRow: {
     flexDirection: 'row',
     alignItems: 'stretch',
     gap: 8,
+    marginBottom: 20,
   },
   statCard: {
     flex: 1,
-    minHeight: 110,
+    minHeight: sp(110),
     justifyContent: 'flex-end',
   },
   statValue: {
     color: colors.white,
-    fontSize: 36,
+    fontSize: fs(36),
     fontWeight: '700',
-    lineHeight: 40,
+    lineHeight: fs(40),
   },
   statLabel: {
     color: colors.white,
-    fontSize: 14,
+    fontSize: fs(13),
     marginTop: 4,
+    lineHeight: fs(18),
   },
   empty: {
     alignItems: 'center',
@@ -336,17 +347,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   emptyTitle: {
-    fontSize: 18,
+    fontSize: fs(18),
     fontWeight: '600',
     color: colors.textPrimary,
     marginBottom: 8,
   },
   emptyText: {
-    fontSize: 14,
+    fontSize: fs(14),
     color: colors.textSecondary,
     textAlign: 'center',
     marginBottom: 20,
-    lineHeight: 22,
+    lineHeight: fs(22),
   },
   addButton: {
     borderRadius: radii.button,
@@ -356,16 +367,36 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    paddingHorizontal: 24,
-    paddingVertical: 14,
+    paddingHorizontal: sp(24),
+    paddingVertical: sp(14),
   },
   addButtonText: {
     color: colors.white,
     fontWeight: '700',
-    fontSize: 16,
+    fontSize: fs(16),
   },
   listSection: {
     marginBottom: 16,
+  },
+  listSectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
+  sectionTitleInRow: {
+    marginBottom: 0,
+    flex: 1,
+  },
+  addIconButton: {
+    borderRadius: addIconSize / 2,
+    overflow: 'hidden',
+  },
+  addIconButtonInner: {
+    width: addIconSize,
+    height: addIconSize,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   list: {
     gap: 12,
@@ -373,22 +404,40 @@ const styles = StyleSheet.create({
   medCard: {
     backgroundColor: colors.white,
     borderRadius: radii.card,
-    padding: 16,
+    padding: sp(16),
     ...shadows.card,
   },
+  medCardHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  medCardMain: {
+    flex: 1,
+  },
+  deleteButton: {
+    padding: sp(4),
+  },
   medName: {
-    fontSize: 16,
+    fontSize: fs(16),
     fontWeight: '600',
     color: colors.textPrimary,
   },
   medDose: {
-    fontSize: 14,
+    fontSize: fs(14),
     color: colors.textSecondary,
     marginTop: 4,
   },
   medSchedule: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: colors.textMuted,
     marginTop: 8,
   },
+  medDateRange: {
+    fontSize: fs(12),
+    color: colors.textMuted,
+    marginTop: 4,
+  },
 });
+}
