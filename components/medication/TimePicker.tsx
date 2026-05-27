@@ -86,7 +86,7 @@ export function TimePicker({
 function createTimePickerStyles({ fs, sp }: TypographyHelpers) {
   return StyleSheet.create({
   wrap: {
-    marginBottom: 16,
+    marginBottom: sp(12),
   },
   label: {
     fontSize: fs(14),

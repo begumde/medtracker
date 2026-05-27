@@ -10,7 +10,6 @@ import { colors } from '@/constants/theme';
 import {
   areScheduleTimesValid,
   getDefaultTimesForCount,
-  type TimesPerDay,
 } from '@/lib/medication-schedule';
 import { scheduleMedicationNotifications } from '@/lib/notifications';
 import { addMedication } from '@/lib/storage/medications';
@@ -22,7 +21,7 @@ export default function AddMedicationScreen() {
 
   const [name, setName] = useState('');
   const [dose, setDose] = useState('');
-  const [timesPerDay, setTimesPerDay] = useState<TimesPerDay>(1);
+  const [timesPerDay, setTimesPerDay] = useState(1);
   const [times, setTimes] = useState(() => getDefaultTimesForCount(1));
   const [startDate, setStartDate] = useState(toDateString(new Date()));
   const [endDate, setEndDate] = useState(toDateString(addDays(new Date(), 30)));
@@ -89,7 +88,7 @@ export default function AddMedicationScreen() {
           ) : null}
 
           <TextInput
-            label="Her seferde (opsiyonel)"
+            label="Açıklama (opsiyonel)"
             value={dose}
             onChangeText={setDose}
             mode="outlined"
@@ -147,7 +146,7 @@ const styles = StyleSheet.create({
     lineHeight: 22,
   },
   input: {
-    marginBottom: 8,
+    marginBottom: 16,
     backgroundColor: colors.white,
   },
   footer: {

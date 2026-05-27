@@ -6,6 +6,8 @@ import { Text as PaperText } from 'react-native-paper';
 
 import { IosDateTimePickerModal } from '@/components/ui/IosDateTimePickerModal';
 import { colors, radii } from '@/constants/theme';
+import { useScaledStyles } from '@/hooks/useScaledStyles';
+import type { TypographyHelpers } from '@/hooks/useTypography';
 import { formatDateLabel, parseDateString, toDateString } from '@/lib/time';
 
 interface DateRangePickerProps {
@@ -19,10 +21,12 @@ function DateField({
   label,
   value,
   onPress,
+  styles,
 }: {
   label: string;
   value: string;
   onPress: () => void;
+  styles: ReturnType<typeof createDateRangePickerStyles>;
 }) {
   return (
     <Pressable onPress={onPress} style={styles.field}>
@@ -42,6 +46,7 @@ export function DateRangePicker({
   onStartChange,
   onEndChange,
 }: DateRangePickerProps) {
+  const styles = useScaledStyles(createDateRangePickerStyles);
   const [activePicker, setActivePicker] = useState<'start' | 'end' | null>(null);
 
   const handleChange =
@@ -72,11 +77,21 @@ export function DateRangePicker({
       <PaperText style={styles.sublabel}>Bu tarihler arasında her gün hatırlatılır</PaperText>
 
       <View style={styles.fields}>
-        <DateField label="Başlangıç" value={startDate} onPress={() => setActivePicker('start')} />
+        <DateField
+          label="Başlangıç"
+          value={startDate}
+          onPress={() => setActivePicker('start')}
+          styles={styles}
+        />
         <View style={styles.separator}>
           <MaterialCommunityIcons name="arrow-right" size={18} color={colors.textSecondary} />
         </View>
-        <DateField label="Bitiş" value={endDate} onPress={() => setActivePicker('end')} />
+        <DateField
+          label="Bitiş"
+          value={endDate}
+          onPress={() => setActivePicker('end')}
+          styles={styles}
+        />
       </View>
 
       {Platform.OS === 'ios' ? (
@@ -111,20 +126,21 @@ export function DateRangePicker({
   );
 }
 
-const styles = StyleSheet.create({
+function createDateRangePickerStyles({ fs, sp }: TypographyHelpers) {
+  return StyleSheet.create({
   wrap: {
-    marginBottom: 8,
+    marginBottom: 0,
   },
   label: {
-    fontSize: 14,
+    fontSize: fs(14),
     fontWeight: '600',
     color: colors.textPrimary,
-    marginBottom: 4,
+    marginBottom: sp(6),
   },
   sublabel: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: colors.textSecondary,
-    marginBottom: 10,
+    marginBottom: sp(12),
   },
   fields: {
     flexDirection: 'row',
@@ -137,13 +153,13 @@ const styles = StyleSheet.create({
     borderRadius: radii.card,
     borderWidth: 1,
     borderColor: colors.border,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
+    paddingHorizontal: sp(12),
+    paddingVertical: sp(12),
   },
   fieldLabel: {
-    fontSize: 11,
+    fontSize: fs(11),
     color: colors.textSecondary,
-    marginBottom: 6,
+    marginBottom: sp(6),
   },
   fieldValueRow: {
     flexDirection: 'row',
@@ -152,12 +168,13 @@ const styles = StyleSheet.create({
   },
   fieldValue: {
     flex: 1,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: fs(13),
+    lineHeight: fs(18),
     fontWeight: '600',
     color: colors.textPrimary,
   },
   separator: {
-    paddingTop: 16,
+    paddingTop: sp(16),
   },
 });
+}

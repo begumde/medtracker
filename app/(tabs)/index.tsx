@@ -16,7 +16,7 @@ import type { TypographyHelpers } from '@/hooks/useTypography';
 import { useTypography } from '@/hooks/useTypography';
 import { getMedications, deleteMedication } from '@/lib/storage/medications';
 import { cancelMedicationNotifications } from '@/lib/notifications';
-import { formatTodayScheduleSummary, getNextDoseSlot, scheduleMatchesDate } from '@/lib/time';
+import { formatTodayScheduleSummary, filterMedicationsForDate, scheduleMatchesDate } from '@/lib/time';
 import { useOnboardingStore } from '@/store/onboardingStore';
 import type { Medication } from '@/types';
 
@@ -78,7 +78,10 @@ export default function HomeScreen() {
   const dateLabel = format(today, 'd MMMM', { locale: tr });
   const greeting = profile?.displayName ? `Merhaba, ${profile.displayName}` : 'Merhaba';
   const todayDoses = countTodayDoses(medications);
-  const nextSlot = useMemo(() => getNextDoseSlot(medications, today), [medications]);
+  const todayMedications = useMemo(
+    () => filterMedicationsForDate(medications, today),
+    [medications, today]
+  );
 
   const stats = useMemo(
     () => [
@@ -133,10 +136,10 @@ export default function HomeScreen() {
             : 'Bugün için planlı doz yok'}
         </Text>
 
-        {nextSlot ? (
+        {medications.length > 0 ? (
           <GradientCard colors={gradients.primary} style={styles.featuredCard}>
             <View style={styles.featuredMedList}>
-              {nextSlot.medications.map((med) => (
+              {medications.map((med) => (
                 <Text key={med.id} style={styles.featuredTitle}>
                   {med.name}
                 </Text>
@@ -193,10 +196,13 @@ export default function HomeScreen() {
               </Pressable>
             </View>
             <FlatList
-              data={medications}
+              data={todayMedications}
               scrollEnabled={false}
               keyExtractor={(item) => item.id}
               contentContainerStyle={styles.list}
+              ListEmptyComponent={
+                <Text style={styles.emptyTodayText}>Bugün planlı ilaç yok</Text>
+              }
               renderItem={({ item }) => {
                 const { times, dateRange } = formatTodayScheduleSummary(item.schedules);
 
@@ -220,9 +226,7 @@ export default function HomeScreen() {
                       />
                     </Pressable>
                   </View>
-                  <Text style={styles.medSchedule}>
-                    {times || 'Bugün planlı doz yok'}
-                  </Text>
+                  <Text style={styles.medSchedule}>{times}</Text>
                   {dateRange ? <Text style={styles.medDateRange}>{dateRange}</Text> : null}
                 </View>
                 );
@@ -299,10 +303,10 @@ function createHomeStyles({ fs, sp }: TypographyHelpers) {
   greetingSub: {
     fontSize: fs(14),
     color: colors.textSecondary,
-    marginBottom: 16,
+    marginBottom: sp(24),
   },
   featuredCard: {
-    marginBottom: 20,
+    marginBottom: sp(28),
   },
   featuredMedList: {
     gap: 6,
@@ -316,13 +320,14 @@ function createHomeStyles({ fs, sp }: TypographyHelpers) {
     fontSize: fs(24),
     fontWeight: '700',
     color: colors.textDark,
-    marginBottom: 10,
+    marginTop: sp(4),
+    marginBottom: sp(14),
   },
   statsRow: {
     flexDirection: 'row',
     alignItems: 'stretch',
     gap: 8,
-    marginBottom: 20,
+    marginBottom: sp(28),
   },
   statCard: {
     flex: 1,
@@ -376,13 +381,14 @@ function createHomeStyles({ fs, sp }: TypographyHelpers) {
     fontSize: fs(16),
   },
   listSection: {
-    marginBottom: 16,
+    marginTop: sp(4),
+    marginBottom: sp(16),
   },
   listSectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 10,
+    marginBottom: sp(14),
   },
   sectionTitleInRow: {
     marginBottom: 0,
@@ -438,6 +444,12 @@ function createHomeStyles({ fs, sp }: TypographyHelpers) {
     fontSize: fs(12),
     color: colors.textMuted,
     marginTop: 4,
+  },
+  emptyTodayText: {
+    fontSize: fs(14),
+    color: colors.textSecondary,
+    textAlign: 'center',
+    paddingVertical: sp(16),
   },
 });
 }

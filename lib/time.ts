@@ -117,6 +117,21 @@ export function formatTodayScheduleSummary(
   return { times, dateRange };
 }
 
+/** İlacın verilen günde en az bir planlı dozu var mı? */
+export function medicationHasScheduleOnDate(
+  medication: Medication,
+  date: Date = new Date()
+): boolean {
+  return medication.schedules.some((s) => scheduleMatchesDate(s, date));
+}
+
+export function filterMedicationsForDate(
+  medications: Medication[],
+  date: Date = new Date()
+): Medication[] {
+  return medications.filter((med) => medicationHasScheduleOnDate(med, date));
+}
+
 export interface NextDoseSlot {
   time: string;
   medications: Medication[];

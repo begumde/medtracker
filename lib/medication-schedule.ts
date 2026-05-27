@@ -1,29 +1,43 @@
 import { isValidTime } from '@/lib/time';
 
-export const TIMES_PER_DAY_OPTIONS = [1, 2, 3, 4] as const;
-export type TimesPerDay = (typeof TIMES_PER_DAY_OPTIONS)[number];
+export const MIN_TIMES_PER_DAY = 1;
+export const MAX_TIMES_PER_DAY = 10;
 
-const DEFAULT_TIMES_BY_COUNT: Record<TimesPerDay, string[]> = {
-  1: ['08:00'],
-  2: ['08:00', '20:00'],
-  3: ['10:00', '15:00', '21:00'],
-  4: ['08:00', '12:00', '17:00', '22:00'],
-};
+const DAY_START_MINUTES = 8 * 60; // 08:00
 
-export function getDefaultTimesForCount(count: TimesPerDay): string[] {
-  return [...DEFAULT_TIMES_BY_COUNT[count]];
+/** Dozlar arası saat aralığı (ilk doz her zaman 08:00). */
+function getIntervalHours(count: number): number {
+  if (count <= 1) return 0;
+  if (count === 2) return 12;
+  if (count === 3) return 8;
+  if (count === 4) return 6;
+  if (count === 5) return 4.5;
+  return Math.round((24 / count) * 2) / 2;
 }
 
-export function resizeScheduleTimes(current: string[], count: TimesPerDay): string[] {
-  const defaults = getDefaultTimesForCount(count);
-  if (count <= current.length) {
-    return current.slice(0, count);
-  }
-  const next = [...current];
-  for (let i = current.length; i < count; i++) {
-    next.push(defaults[i] ?? defaults[defaults.length - 1]);
-  }
-  return next;
+function minutesToTime(totalMinutes: number): string {
+  const dayMinutes = 24 * 60;
+  const wrapped = ((totalMinutes % dayMinutes) + dayMinutes) % dayMinutes;
+  const rounded = Math.round(wrapped / 30) * 30;
+  const normalized = rounded % dayMinutes;
+  const hour = Math.floor(normalized / 60);
+  const minute = normalized % 60;
+  return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+}
+
+export function isValidTimesPerDay(count: number): boolean {
+  return Number.isInteger(count) && count >= MIN_TIMES_PER_DAY && count <= MAX_TIMES_PER_DAY;
+}
+
+export function getDefaultTimesForCount(count: number): string[] {
+  if (!isValidTimesPerDay(count)) return ['08:00'];
+  if (count === 1) return ['08:00'];
+
+  const intervalMinutes = getIntervalHours(count) * 60;
+
+  return Array.from({ length: count }, (_, index) =>
+    minutesToTime(DAY_START_MINUTES + intervalMinutes * index)
+  );
 }
 
 export function hasDuplicateTimes(times: string[]): boolean {
