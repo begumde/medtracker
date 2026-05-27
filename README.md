@@ -9,10 +9,10 @@ Akıllı ilaç hatırlatma ve takip uygulaması (Expo + React Native).
 - Supabase PostgreSQL (`users`, `user_medications`, `user_schedules`, `user_dose_logs`) + RLS
 - Oturum açıkken bulut senkronu; offline yedek (AsyncStorage)
 - Yerel bildirim hatırlatmaları (expo-notifications)
+- **İlaç Rehberi** tab'ı — TİTCK KÜB/KT referans araması (veri Supabase'e manuel eklenir)
 
 ## Ertelenen
 
-- **TITCK ilaç araması** — MVP kapsamı dışında; ilaçlar manuel girilir
 - Doz kaydı UI (`user_dose_logs` tablosu hazır)
 
 ## Geliştirme
@@ -27,7 +27,7 @@ npm start
 ```
 app/
   onboarding/     # welcome, notifications, first-medication
-  (tabs)/         # Bugün, Ayarlar
+  (tabs)/         # Bugün, Takvim, Rehber, Profil, Ayarlar
   auth/           # Giriş, kayıt, e-posta doğrulama
 lib/supabase/     # Supabase CRUD + sync
 lib/storage/      # Facade (remote veya AsyncStorage)

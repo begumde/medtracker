@@ -15,6 +15,7 @@ type TabIcon = keyof typeof MaterialCommunityIcons.glyphMap;
 const TAB_CONFIG: Record<string, { label: string; icon: TabIcon; iconActive: TabIcon }> = {
   index: { label: 'Bugün', icon: 'home-outline', iconActive: 'home' },
   calendar: { label: 'Takvim', icon: 'calendar-outline', iconActive: 'calendar' },
+  reference: { label: 'Rehber', icon: 'book-open-outline', iconActive: 'book-open' },
   profile: { label: 'Profil', icon: 'account-outline', iconActive: 'account' },
   settings: { label: 'Ayarlar', icon: 'cog-outline', iconActive: 'cog' },
 };

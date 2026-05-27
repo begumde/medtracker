@@ -52,3 +52,15 @@ export interface DoseLog {
   takenAt?: string;
   status: DoseStatus;
 }
+
+export interface DrugReference {
+  id: string;
+  drugName: string;
+  activeIngredient?: string;
+  companyName?: string;
+  kubApprovedAt?: string;
+  ktApprovedAt?: string;
+  kubDocumentUrl?: string;
+  ktDocumentUrl?: string;
+  source: string;
+}

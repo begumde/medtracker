@@ -53,3 +53,17 @@ export interface DbUserScheduleInsert {
   end_date: string;
   enabled: boolean;
 }
+
+export interface DbDrugReference {
+  id: string;
+  drug_name: string;
+  active_ingredient: string | null;
+  company_name: string | null;
+  kub_approved_at: string | null;
+  kt_approved_at: string | null;
+  kub_document_url: string | null;
+  kt_document_url: string | null;
+  source: string;
+  created_at: string;
+  updated_at: string;
+}
